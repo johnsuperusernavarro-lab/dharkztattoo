@@ -82,7 +82,7 @@ function ver(i) {
   $('v-img').src = `img/${t.archivo}.webp`; $('v-img').alt = t.alt;
   $('v-nombre').textContent = t.nombre; $('v-datos').textContent = [t.estilo, t.zona].filter(Boolean).join(', ');
   $('v-guardar').dataset.guarda = 't-' + t.archivo; $('v-guardar').innerHTML = ICONO + '<span></span>';
-  const m = D.modoTatuarse && t.modo; $('v-modo').hidden = !m; if (m) $('v-modo').href = `${D.modoTatuarse}#d=${t.modo}`;
+  const m = D.modoTatuarse && t.modo; $('v-modo').hidden = !m; if (m) $('v-modo').href = `${D.modoTatuarse}index.html#d=${t.modo}`;
   pintarPlancha();
 }
 $('muro').addEventListener('click', e => { const b = e.target.closest('.ver'); if (b) { ver(+b.dataset.i); visor.showModal(); } });
@@ -97,9 +97,9 @@ function girar() {
   $('maniqui-fig').style.backgroundPosition = `${v % 6 * 20}% ${Math.floor(v / 6) * 100 / 3}%`;
 }
 if (D.modoTatuarse) {
-  $('modo-ir').href = D.modoTatuarse; $('modo-listo').hidden = false; $('modo-pronto').hidden = true; $('maniqui').hidden = false; $('modo').classList.add('con-maniqui');
+  $('modo-ir').href = D.modoTatuarse + 'index.html'; $('modo-listo').hidden = false; $$('.beta')[0].hidden = false; $('modo-pronto').hidden = true; $('maniqui').hidden = false; $('modo').classList.add('con-maniqui');
   const flash = T.filter(t => t.modo).slice(0, 4);
-  $('modo-flash').innerHTML = flash.map(t => `<li><a href="${D.modoTatuarse}#d=${t.modo}" aria-label="Probar ${t.nombre} en 3D"><img src="${D.modoTatuarse}disenos/${t.modo === 'todo' ? 'todo-tiene-su-tiempo' : t.modo}.webp" alt="" loading="lazy"></a></li>`).join('');
+  $('modo-flash').innerHTML = flash.map(t => `<li><a href="${D.modoTatuarse}index.html#d=${t.modo}" aria-label="Probar ${t.nombre} en 3D"><img src="${D.modoTatuarse}disenos/${t.modo === 'todo' ? 'todo-tiene-su-tiempo' : t.modo}.webp" alt="" loading="lazy"></a></li>`).join('');
   const fig = $('maniqui-fig'); let g = null;
   new IntersectionObserver((e, o) => { if (!e[0].isIntersecting) return; o.disconnect(); fig.classList.add('lista');
     if (!navigator.connection?.saveData) for (const u of ['lib/three.min.js', 'escena.js', 'cuerpo.js', 'cuerpos/malla.bin', 'cuerpos/m-media-media.bin']) { const l = document.createElement('link'); l.rel = 'prefetch'; l.href = D.modoTatuarse + u; document.head.append(l); } }, { rootMargin: '60% 0px' }).observe($('modo'));
