@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <title>DharkzTattoo</title>
-<meta name="claude:search" content="Sitio web de un estudio de tatuajes que se recorre haciendo scroll, con elementos de videojuego. Al bajar, un dibujo se convierte en tatuaje, se exploran ocho estilos, se guardan hasta tres diseños en una plancha y se prepara la cita en cuatro pasos. Fondo negro, ilustración botánica, letra gótica y acento violeta.">
+<meta name="claude:search" content="Sitio web de un estudio de tatuajes que se recorre haciendo scroll, con elementos de videojuego. Al bajar, un dibujo se convierte en tatuaje, se exploran ocho estilos, se guardan hasta tres diseños en una plancha y se prepara la cita en cuatro pasos. Campos de color rojo, violeta y ocre, ilustración botánica y letra gótica.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="Tatuajes de DharkzTattoo. Explora estilos, guarda lo que te guste y pide tu cita.">
-<meta name="theme-color" content="#000000">
+<meta name="theme-color" content="#b5122b">
 <meta property="og:title" content="DharkzTattoo">
 <meta property="og:description" content="Explora estilos, guarda lo que te guste y pide tu cita.">
 <meta property="og:image" content="img/compartir.jpg">
@@ -29,7 +29,7 @@
 <div class="tinta" id="tinta" aria-hidden="true"><i></i><b></b></div>
 
 <main>
-  <section class="inicio" id="inicio" aria-labelledby="t-inicio">
+  <section class="inicio" id="inicio" data-color="trabajos" aria-labelledby="t-inicio">
     <div class="fondos" id="fondos" aria-hidden="true">
       <div class="fondo activo" data-de="trabajos"><img src="img/calavera.webp" alt=""></div>
       <div class="fondo" data-de="estilos"><img src="img/estilos/neotradicional.webp" alt=""></div>
@@ -53,6 +53,7 @@
 
   <section class="proceso" id="proceso" aria-labelledby="t-proceso">
     <div class="fijo">
+      <div class="flor" aria-hidden="true"></div>
       <h2 id="t-proceso">De la línea a la piel</h2>
       <ul class="frases" id="frases">
         <li>Primero el dibujo.</li>
@@ -95,7 +96,7 @@
   </section>
 
   <section class="modo" id="modo" aria-labelledby="t-modo">
-    <div class="flor" aria-hidden="true"></div>
+    <div class="marco" aria-hidden="true"><div class="flor"></div></div>
     <div class="modo-texto">
       <h2 id="t-modo">Modo Tatuarse</h2>
       <p class="lema">Tu cuerpo. Tu estilo. Tu próximo tatuaje.</p>
@@ -109,6 +110,7 @@
   </section>
 
   <section class="cita" id="cita" aria-labelledby="t-cita">
+    <div class="marco" aria-hidden="true"><div class="flor" data-mueve="140"></div></div>
     <h2 id="t-cita">Pide tu cita</h2>
     <form id="form" novalidate>
       <ol class="pasos" id="pasos">
@@ -160,7 +162,7 @@
 </main>
 
 <footer>
-  <div class="flor" aria-hidden="true"></div>
+  <div class="marco" aria-hidden="true"><div class="flor"></div></div>
   <p class="firma">DharkzTattoo</p>
   <p>La ilustración botánica es obra del artista. Las imágenes marcadas como ejemplo muestran un estilo y no son trabajos del estudio.</p>
   <a href="#inicio">Volver arriba</a>

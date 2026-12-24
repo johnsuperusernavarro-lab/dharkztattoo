@@ -8,16 +8,17 @@ window.DATOS = {
   modoTatuarse: "",
 
   // Estilos. "real: true" = tatuaje del estudio. Los demás se rotulan "Imagen de ejemplo".
+  // "color" es el fondo de ese estilo y "letra" el color del texto encima (#fff o #000).
   // Imagen: img/estilos/<archivo>.webp (vertical 3:4) y <archivo>-mini.webp (160 x 160).
   estilos: [
-    { archivo: "neotradicional", nombre: "Neotradicional", texto: "Contornos de distinto grosor, sombras suaves y color profundo. Para piezas con carácter que se leen de lejos." },
-    { archivo: "blackwork", nombre: "Blackwork", texto: "Solo tinta negra, en masas sólidas. El dibujo lo termina la piel que queda libre." },
-    { archivo: "linea-fina", nombre: "Línea fina", real: true, texto: "Trazo delgado y poca sombra. Funciona muy bien en piezas pequeñas y tatuajes a juego." },
-    { archivo: "realismo", nombre: "Realismo", texto: "Degradados de gris sin contorno, a partir de una foto. Pide tamaño para conservar el detalle." },
-    { archivo: "japones", nombre: "Japonés", texto: "Peces koi, olas y crisantemos que siguen la forma del cuerpo. Pensado para piezas grandes." },
-    { archivo: "lettering", nombre: "Lettering", real: true, texto: "Frases, nombres y fechas con letra dibujada a mano. Cada palabra se acomoda a la zona." },
-    { archivo: "geometrico", nombre: "Geométrico", texto: "Simetría, línea precisa y sombra hecha punto a punto. Mandalas y patrones." },
-    { archivo: "ilustrativo", nombre: "Ilustrativo", real: true, texto: "Flores, animales y personajes que conservan el aspecto de un dibujo a tinta." }
+    { archivo: "neotradicional", color: "#a50f2d", letra: "#fff", nombre: "Neotradicional", texto: "Contornos de distinto grosor, sombras suaves y color profundo. Para piezas con carácter que se leen de lejos." },
+    { archivo: "blackwork", color: "#ebe7ef", letra: "#000", nombre: "Blackwork", texto: "Solo tinta negra, en masas sólidas. El dibujo lo termina la piel que queda libre." },
+    { archivo: "linea-fina", color: "#f2a7a0", letra: "#000", nombre: "Línea fina", real: true, texto: "Trazo delgado y poca sombra. Funciona muy bien en piezas pequeñas y tatuajes a juego." },
+    { archivo: "realismo", color: "#3b3a47", letra: "#fff", nombre: "Realismo", texto: "Degradados de gris sin contorno, a partir de una foto. Pide tamaño para conservar el detalle." },
+    { archivo: "japones", color: "#d63a1e", letra: "#000", nombre: "Japonés", texto: "Peces koi, olas y crisantemos que siguen la forma del cuerpo. Pensado para piezas grandes." },
+    { archivo: "lettering", color: "#e9ab2b", letra: "#000", nombre: "Lettering", real: true, texto: "Frases, nombres y fechas con letra dibujada a mano. Cada palabra se acomoda a la zona." },
+    { archivo: "geometrico", color: "#4527c4", letra: "#fff", nombre: "Geométrico", texto: "Simetría, línea precisa y sombra hecha punto a punto. Mandalas y patrones." },
+    { archivo: "ilustrativo", color: "#0f5e50", letra: "#fff", nombre: "Ilustrativo", real: true, texto: "Flores, animales y personajes que conservan el aspecto de un dibujo a tinta." }
   ],
 
   // Galería. "archivo" es el nombre en img/ (archivo.webp y archivo-mini.webp).

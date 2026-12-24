@@ -49,6 +49,7 @@ function elegir(i) {
   const id = ops[opcion].hash.slice(1);
   ops.forEach((a, n) => a.classList.toggle('elegida', n === opcion));
   fondos.forEach(f => f.classList.toggle('activo', f.dataset.de === id));
+  $('inicio').dataset.color = id;
 }
 ops.forEach((a, i) => { a.addEventListener('pointerenter', () => elegir(i)); a.addEventListener('focus', () => elegir(i)); });
 let x0 = null;
@@ -66,6 +67,7 @@ function verEstilo(i) {
   laminas.forEach((m, n) => { m.classList.toggle('sale', n === estilo); m.classList.toggle('entra', n === i); });
   pasosE.forEach((p, n) => p.classList.toggle('vista', n === i));
   estilo = i;
+  $('estilos').style.setProperty('--c', E[i].color); $('estilos').style.setProperty('--l', E[i].letra);
   $('rotulo').textContent = E[i].real ? 'Trabajo de DharkzTattoo' : 'Imagen de ejemplo';
   $('cuenta').textContent = `${i + 1} de ${E.length}`;
 }
@@ -104,6 +106,7 @@ function leer() {
   let cerca = 0, d = 1e9;
   pasosE.forEach((li, i) => { const r = li.getBoundingClientRect(), m = Math.abs(entre(mira, r.top, r.bottom) - mira); if (m < d) { d = m; cerca = i; } });
   verEstilo(cerca);
+  $$('.flor[data-mueve]').forEach(f => { const r = f.parentElement.getBoundingClientRect(); if (r.top < vh && r.bottom > 0 && !quieto.matches) f.style.translate = `0 ${(r.top / vh * f.dataset.mueve).toFixed(1)}px`; });
   const m = caja('modo');
   $$('.modo .flor')[0].style.setProperty('--brota', quieto.matches ? 1 : entre((vh * .8 - m.top) / (vh * .75)));
   const c = caja('cita');
