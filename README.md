@@ -10,7 +10,7 @@ Sitio web del estudio. HTML, CSS y JavaScript sin compilación, listo para GitHu
 
 Los ejemplos japonés, blackwork, neotradicional y realismo se generaron con IA y se pasaron a puntillismo. El geométrico está dibujado por código.
 
-El scroll es siempre el nativo: `sitio.js` solo lee la posición. La primera versión, con pantallas separadas, está en la etiqueta `v1-menu`.
+El scroll es siempre el nativo: `sitio.js` solo lee la posición. La primera versión, con pantallas separadas, está en el commit `8474a5e`.
 
 Probar: `npx http-server . -p 8080`
 
