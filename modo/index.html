@@ -9,6 +9,8 @@
 <meta name="theme-color" content="#17151b">
 <link rel="icon" href="../img/icono.png">
 <link rel="preload" href="../fuentes/grenze-gotisch-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="modulepreload" href="lib/three.min.js"><link rel="modulepreload" href="escena.js"><link rel="modulepreload" href="cuerpo.js"><link rel="modulepreload" href="catalogo.js"><link rel="modulepreload" href="reposo.js">
+<link rel="preload" href="cuerpos/malla.bin" as="fetch" crossorigin>
 <link rel="stylesheet" href="modo.css">
 </head>
 <body>
@@ -22,7 +24,6 @@
 
 <main>
   <section class="escena" id="escena" aria-label="Modelo 3D">
-    <div class="flor" aria-hidden="true"></div>
     <div class="lona"><canvas id="lienzo" aria-label="Cuerpo en 3D. Arrastra para girarlo, toca una parte para elegirla."></canvas></div>
     <div id="plano" hidden></div>
     <button type="button" id="asa" hidden aria-label="Agrandar y girar el tatuaje. Con las flechas del teclado lo mueves."><svg viewBox="0 0 24 24"><path d="M5 13a7 7 0 107-7H8M11 2L7 6l4 4"/></svg></button>
@@ -85,6 +86,8 @@
       <fieldset><legend>Complexión</legend><div class="opc" id="o-comp"></div></fieldset>
       <fieldset><legend>Estatura</legend><div class="opc" id="o-est"></div></fieldset>
       <fieldset><legend>Tono de piel</legend><div class="opc tonos" id="o-tono"></div></fieldset>
+      <fieldset><legend>Cabello</legend><div class="opc pelos" id="o-pelo"></div></fieldset>
+      <fieldset><legend>Color del cabello</legend><div class="opc tonos colores" id="o-color"></div></fieldset>
       <p class="nota">Tus tatuajes se quedan en su sitio aunque cambies de cuerpo.</p>
     </div>
   </section>

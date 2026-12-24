@@ -16,16 +16,19 @@ El scroll es siempre el nativo: `sitio.js` solo lee la posición. La primera ver
 
 Probador de tatuajes en 3D. Es una página aparte: quien visita el sitio no descarga nada del 3D hasta que entra.
 
-- `catalogo.js`: diseños, zonas con su tamaño máximo y tonos de piel. Para añadir un diseño, poner la imagen con fondo transparente en `modo/disenos/` y una línea aquí.
-- `cuerpo.js`: malla y cálculo de la tinta sobre la piel. `escena.js`: cámara, luz y gestos. `modo.js`: paneles, historial, ficha y solicitud.
-- `cuerpos/`: 30 cuerpos (2 modelos, 5 complexiones, 3 estaturas), de unos 95 KB cada uno; se descarga solo el que se elige.
-- `herramientas/`: scripts de Python que generaron `cuerpos/` y sacaron la tinta de las fotos. No hacen falta para publicar.
+- `catalogo.js`: diseños, zonas con su tamaño máximo y tonos de piel, peinados y colores de pelo. Para añadir un diseño, poner la imagen con fondo transparente en `modo/disenos/` y una línea aquí.
+- `cuerpo.js`: malla y cálculo de la tinta sobre la piel. `escena.js`: cámara, luz y gestos. `reposo.js`: animación de reposo (respira, cambia el peso, parpadea, hace gestos). `modo.js`: paneles, historial, ficha y solicitud.
+- `cuerpos/`: 30 cuerpos (2 modelos, 5 complexiones, 3 estaturas), de unos 150 KB cada uno, con su pantaloneta o su traje de baño ya ajustados; se descarga solo el que se elige.
+- `pelo/`: diez peinados y dos cejas; cada mechón va atado a la cabeza y se ajusta a cualquier cuerpo. `fondo/`: el mural y el suelo del estudio.
+- `herramientas/`: scripts que generaron cuerpos, prendas, pelo, mural, tinta de las fotos y el giro de la portada (`img/modo-giro.webp`). No hacen falta para publicar.
 
 Cómo se conserva el lugar del tatuaje: todos los cuerpos comparten la misma malla, así que un punto se guarda como triángulo y posición dentro de él, y es el mismo punto anatómico en cualquiera. El tamaño se guarda en centímetros. Si se cambia la malla (`cuerpos/malla.bin`), los enlaces de propuestas anteriores dejan de valer.
 
 No hay servidor. La composición se guarda en el navegador y viaja completa en el enlace que va en el mensaje de WhatsApp (`#c=…`). Las imágenes que sube el cliente no caben en el enlace: van en la ficha y se adjuntan en el chat. `modo/?2d` fuerza la versión sin 3D.
 
-Cuerpos derivados de MakeHuman (CC0). 3D con three.js (MIT). Serpiente, daga, rama, luna y mandala se dibujaron por código y son de ejemplo.
+La página principal enlaza con diseños: `modo/#d=<id>` abre el modo con ese diseño puesto. En `datos.js`, el campo `modo` de cada trabajo dice qué diseño le corresponde. Lo guardado en «Mi plancha» sale primero en el catálogo.
+
+Cuerpos, prendas, peinados y cejas derivados de MakeHuman (CC0). 3D con three.js (MIT). Serpiente, daga, rama, luna y mandala se dibujaron por código y son de ejemplo.
 
 Probar: `npx http-server . -p 8080`
 

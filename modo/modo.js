@@ -1,11 +1,11 @@
 /* MODO TATUARSE: estado, paneles y solicitud. La parte 3D está en escena.js y cuerpo.js. */
-import { DISENOS, ZONAS, TONOS } from './catalogo.js';
+import { DISENOS, ZONAS, TONOS, PELOS, COLORES } from './catalogo.js';
 import { cargarMalla, apuntar, girar, marco } from './cuerpo.js';
 
 const $ = i => document.getElementById(i), esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const SITIO = window.DATOS || {}, CLAVE = 'modo-tatuarse';
 const OPC = { sexo: { f: 'Femenino', m: 'Masculino' }, comp: { delgada: 'Delgada', media: 'Media', atletica: 'Atlética', robusta: 'Robusta', grande: 'Grande' }, est: { baja: 'Baja', media: 'Media', alta: 'Alta' } };
-const limpio = () => ({ sexo: 'm', comp: 'media', est: 'media', tono: 3, tats: [] });
+const limpio = () => ({ sexo: 'm', comp: 'media', est: 'media', tono: 3, pelo: 'short02', color: 1, tats: [] });
 let S = limpio(), sel = null, zona = null, punto = null, malla, E = null, sin3d = false, mapa;
 const propias = new Map();                           // imágenes subidas: viven solo en este navegador
 const base = z => z.replace(/-(izq|der)$/, ''), nombreZona = z => ZONAS[base(z)][0] + (z.endsWith('-izq') ? ' izquierdo' : z.endsWith('-der') ? ' derecho' : '').replace(/o$/, ['mano', 'espinilla', 'pantorrilla'].includes(base(z)) ? 'a' : 'o');
@@ -38,13 +38,17 @@ function guardar() {
   const usa = [...propias].filter(([id]) => S.tats.some(t => t.d === id));
   try { localStorage.setItem(CLAVE, JSON.stringify({ s: foto, p: usa })); } catch { try { localStorage.setItem(CLAVE, JSON.stringify({ s: foto, p: [] })); } catch { } }
 }
+const DE_SERIE = { m: 'short02', f: 'ponytail01' };
+const conPelo = n => { if (!PELOS.some(p => p[0] === n.pelo)) n.pelo = DE_SERIE[n.sexo]; if (!COLORES[n.color]) n.color = 1; return n; };
+const peinado = () => { if (!E) return; E.colorPelo(COLORES[S.color][1]); E.ponerPelo('pelo', S.pelo === 'nada' ? null : S.pelo).catch(() => pista('No se pudo cargar ese peinado. Revisa tu conexión.')); E.ponerPelo('cejas', 'cejas-' + S.sexo).catch(() => { }); };
 async function restaurar(txt, animar = true) {
-  const n = JSON.parse(txt); await Promise.all(n.tats.map(async t => { t.dd = await diseno(t.d); }));
+  const n = conPelo(JSON.parse(txt)); await Promise.all(n.tats.map(async t => { t.dd = await diseno(t.d); }));
   const cambia = idCuerpo(n) !== idCuerpo(S); S = n; foto = txt; if (!actual()) sel = null;
-  dibujaTats(); E?.ponerTono(TONOS[S.tono]); if (cambia) await cuerpo(animar); pintar();
+  dibujaTats(); E?.ponerTono(TONOS[S.tono]); peinado(); if (cambia) await cuerpo(animar); pintar();
 }
 const mover = (de, a) => async () => { if (!de().length) return; a().push(foto); await restaurar(de().pop()); guardar(); pintar(); };
 $('deshacer').onclick = mover(() => pasado, () => futuro); $('rehacer').onclick = mover(() => futuro, () => pasado);
+for (const ev of ['input', 'click']) document.querySelector('.panel').addEventListener(ev, () => E?.despertar());
 addEventListener('keydown', e => {
   if (e.target.closest('input[type=text],textarea,dialog')) return; const k = e.key.toLowerCase();
   if ((e.ctrlKey || e.metaKey) && k === 'z') { e.preventDefault(); $(e.shiftKey ? 'rehacer' : 'deshacer').click(); }
@@ -54,10 +58,19 @@ addEventListener('keydown', e => {
 /* ---------- Escena ---------- */
 const idCuerpo = s => `${s.sexo}-${s.comp}-${s.est}`;
 const cuerpo = animar => E ? E.ponerCuerpo(idCuerpo(S), S.sexo === 'm' ? 0 : 1, animar).catch(() => pista('No se pudo cargar ese cuerpo. Revisa tu conexión.')) : null;
-function dibujaTats() { if (E) E.tatuajes(S.tats.map(vista), sel); else if (sin3d) plano(); }
+function dibujaTats() { if (E) { const t = actual(); E.apartar(!!t && E.tapaPelo(t)); } if (E) E.tatuajes(S.tats.map(vista), sel); else if (sin3d) plano(); }
 const caras = new WeakMap();                         // la escena espera t.d = diseño ya cargado
 function vista(t) { let v = caras.get(t); if (!v) caras.set(t, v = {}); return Object.assign(v, t, { d: t.dd }); }
-let reloj; function pista(t, ms = 5000) { clearTimeout(reloj); $('pista').textContent = t; if (ms) reloj = setTimeout(() => $('pista').textContent = '', ms); }
+const calma = matchMedia('(prefers-reduced-motion: reduce)'), anima = (e, k, o) => calma.matches || !e?.animate ? null : e.animate(k, { duration: 260, easing: 'cubic-bezier(.2,.9,.3,1)', ...o });
+let reloj; function pista(t, ms = 5000) { clearTimeout(reloj); const p = $('pista'), nuevo = p.textContent !== t || p.classList.contains('fuera'); p.textContent = t; p.classList.remove('fuera'); if (nuevo) anima(p, { translate: ['0 -14px', '0 0'], opacity: [0, 1] }); if (ms) reloj = setTimeout(() => p.classList.add('fuera'), ms); }
+/* La hoja del diseño vuela del catálogo al cuerpo */
+function vuela(im) {
+  if (calma.matches || !im || !E) return; const a = im.getBoundingClientRect(), r = $('escena').getBoundingClientRect(); if (!a.width) return;
+  const c = im.cloneNode(); c.className = 'vuela'; Object.assign(c.style, { left: a.left + 'px', top: a.top + 'px', width: a.width + 'px', height: a.height + 'px' }); document.body.append(c);
+  const dx = r.left + r.width / 2 - a.left - a.width / 2, dy = r.top + r.height / 2 - a.top - a.height / 2;
+  c.animate([{ transform: 'none' }, { transform: `translate(${dx * .55}px,${dy * .55 - 50}px) rotate(-9deg) scale(1.15)`, offset: .5 }, { transform: `translate(${dx}px,${dy}px) rotate(3deg) scale(.6)`, opacity: .2 }], { duration: 520, easing: 'cubic-bezier(.45,.1,.4,1)' }).finished.finally(() => c.remove());
+}
+const GESTO = z => z.endsWith('-izq') && /brazo|mano|hombro/.test(z) ? 'miraIzq' : /brazo|mano|hombro/.test(z) ? 'miraDer' : /espalda|cabeza|cuello/.test(z) ? 'alrededor' : 'abajo';
 
 function limites(t) { const [, w, h] = ZONAS[base(t.zona)], a = t.dd.asp; return Math.max(3, Math.floor(2 * Math.min(a >= 1 ? w : w / a, a >= 1 ? h * a : h)) / 2); }
 const arriba = z => malla.info.zonas[z].arriba;
@@ -68,13 +81,13 @@ function angulo(t) {
 }
 const siguiente = () => S.tats.reduce((m, t) => Math.max(m, t.id), 0) + 1;
 
-async function elegir(id) {
+async function elegir(id, im) {
   let dd; try { dd = await diseno(id); } catch { return pista('No se pudo cargar ese diseño. Inténtalo otra vez.'); }
-  const t = actual();
+  const t = actual(); vuela(im); try { navigator.vibrate?.(12); } catch { }
   if (t) { t.d = id; t.dd = dd; t.cm = Math.min(t.cm, limites(t)); dibujaTats(); anotar(); return pista('Diseño cambiado, en el mismo lugar.', 2500); }
   if (S.tats.length >= 8) return pista('Ya hay ocho tatuajes. Quita uno para añadir otro.');
   const c = datosDe(id), z = zona || c.zona || 'antebrazo-izq', n = { id: siguiente(), d: id, dd, cm: c.cm || 12, esp: false, a: 0, b: 1 };
-  ponerEn(n, punto && zona === z ? punto : malla.inicio(z), z); S.tats.push(n); escoge(n.id); anotar(); ficha('ajustar'); E?.enfocar(n, z); pista(E ? 'Arrástralo para acomodarlo.' : 'Cambia el tamaño y el giro aquí, o el lugar en «Lugar».');
+  ponerEn(n, punto && zona === z ? punto : malla.inicio(z), z); S.tats.push(n); escoge(n.id); anotar(); ficha('ajustar'); E?.enfocar(n, z); E?.pide(GESTO(z)); pista(E ? 'Arrástralo para acomodarlo.' : 'Cambia el tamaño y el giro aquí, o el lugar en «Lugar».');
 }
 function escoge(id) { sel = id; zona = punto = null; E?.resaltar(null); dibujaTats(); pintar(); }
 function irAZona(z, p = null) {
@@ -96,30 +109,33 @@ const avisos = {
 };
 /* Asa: estirar agranda, rodear gira */
 { const a = $('asa'); let g;
-  a.onpointerdown = e => { const t = actual(), { c } = E.asa(vista(t)); a.setPointerCapture(e.pointerId); g = { c, r: Math.hypot(e.clientX - c[0], e.clientY - c[1]), an: Math.atan2(e.clientY - c[1], e.clientX - c[0]), cm: t.cm, a: t.a, b: t.b }; e.preventDefault(); };
+  a.onpointerdown = e => { const t = actual(), { c } = E.asa(vista(t)); a.setPointerCapture(e.pointerId); E.asaEnUso(true); g = { c, r: Math.hypot(e.clientX - c[0], e.clientY - c[1]), an: Math.atan2(e.clientY - c[1], e.clientX - c[0]), cm: t.cm, a: t.a, b: t.b }; e.preventDefault(); };
   a.onpointermove = e => { if (!g) return; const t = actual(), x = e.clientX - g.c[0], y = e.clientY - g.c[1]; t.cm = Math.max(2, Math.min(limites(t), Math.round(g.cm * Math.hypot(x, y) / g.r * 2) / 2)); let d = Math.atan2(y, x) - g.an; d = Math.atan2(Math.sin(d), Math.cos(d)); t.a = g.a; t.b = g.b; if (Math.abs(d) > .05) girar(malla, E.P, E.N, t, d); dibujaTats(); pintaAjustes(); };
-  a.onpointerup = a.onpointercancel = () => { if (g) { g = null; anotar(); } };
+  a.onpointerup = a.onpointercancel = () => { if (g) { g = null; E.asaEnUso(false); anotar(); } };
   a.onkeydown = e => { const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (!d || !E) return; e.preventDefault(); const c = E.asa(vista(actual())).c, h = E.golpe(c[0] + d[0] * 9, c[1] + d[1] * 9); if (h && !h.tela) { avisos.alArrastrar(h); anotar(); } };
 }
 
 /* ---------- Paneles ---------- */
 const FICHAS = ['diseno', 'zona', 'ajustar', 'cuerpo']; let abierta = 'diseno', filtro = '';
-function ficha(n) { abierta = n; for (const f of FICHAS) { const s = f === n; $('f-' + f).setAttribute('aria-selected', s); $('f-' + f).tabIndex = s ? 0 : -1; $('p-' + f).hidden = !s; } }
+function ficha(n) { $('fichas').style.setProperty('--i', FICHAS.indexOf(n)); abierta = n; for (const f of FICHAS) { const s = f === n; $('f-' + f).setAttribute('aria-selected', s); $('f-' + f).tabIndex = s ? 0 : -1; $('p-' + f).hidden = !s; } }
 FICHAS.forEach((f, i) => { $('f-' + f).onclick = () => ficha(f); $('f-' + f).onkeydown = e => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d) { const n = FICHAS[(i + d + 4) % 4]; ficha(n); $('f-' + n).focus(); } }; });
 const ponHTML = (e, h) => { if (e.dataset.h !== h) { e.dataset.h = h; e.innerHTML = h; } };
 
+/* Lo que se guardó en la página del estudio aparece primero */
+let plancha = []; try { plancha = (JSON.parse(localStorage.getItem('dharkz-plancha')) || []).map(k => (SITIO.trabajos || []).find(t => 't-' + t.archivo === k)?.modo).filter(Boolean); } catch { }
+const enPlancha = id => plancha.includes(id);
 function pintaDisenos() {
   const est = [...new Set(DISENOS.map(d => d.estilo))], t = actual();
   ponHTML($('filtros'), ['', ...est].map(e => `<button type="button" data-e="${esc(e)}">${esc(e || 'Todos')}</button>`).join(''));
   for (const b of $('filtros').children) b.setAttribute('aria-pressed', b.dataset.e === filtro);
   const mias = [...propias].map(([id, p]) => ({ id, ...p }));
   ponHTML($('disenos'), `<li><button type="button" class="subir" id="subir"><span class="im"><svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 16v4h16v-4"/></svg></span><b>Sube el tuyo</b><small>PNG, JPG o WebP</small></button></li>` +
-    [...mias, ...DISENOS].filter(d => !filtro || d.estilo === filtro).map(d => `<li><button type="button" data-d="${esc(d.id)}"><span class="im"><img src="${esc(fuente(d.id))}" alt="" loading="lazy"></span><b>${esc(d.nombre)}</b><small>${esc(d.estilo)}${d.real ? ', del estudio' : ''}</small></button></li>`).join(''));
+    [...mias, ...DISENOS.filter(d => enPlancha(d.id)), ...DISENOS.filter(d => !enPlancha(d.id))].filter(d => !filtro || d.estilo === filtro).map(d => `<li><button type="button" data-d="${esc(d.id)}"><span class="im"><img src="${esc(fuente(d.id))}" alt="" loading="lazy"></span><b>${esc(d.nombre)}</b><small>${esc(d.estilo)}${d.real ? ', del estudio' : ''}</small>${enPlancha(d.id) ? '<i class="mia">En tu plancha</i>' : ''}</button></li>`).join(''));
   for (const b of $('disenos').querySelectorAll('[data-d]')) b.setAttribute('aria-pressed', !!t && t.d === b.dataset.d);
-  $('cambiando').hidden = !t;
+  $('cambiando').hidden = !t; [...$('disenos').children].forEach((l, i) => l.style.setProperty('--n', Math.min(i, 9)));
 }
 $('filtros').onclick = e => { const b = e.target.closest('button'); if (b) { filtro = b.dataset.e; pintaDisenos(); } };
-$('disenos').onclick = e => { const b = e.target.closest('button'); if (!b) return; b.id === 'subir' ? $('archivo').click() : malla && elegir(b.dataset.d); };
+$('disenos').onclick = e => { const b = e.target.closest('button'); if (!b) return; b.id === 'subir' ? $('archivo').click() : malla && elegir(b.dataset.d, b.querySelector('img')); };
 const otro = () => { escoge(null); ficha('diseno'); pista('Elige el siguiente diseño, o toca antes otra parte del cuerpo.'); };
 $('otro-1').onclick = $('otro-2').onclick = otro; $('ir-diseno').onclick = $('cambiar').onclick = () => ficha('diseno');
 
@@ -158,18 +174,26 @@ function pintaCuerpo() {
   const G = { delgada: [9, 6, 7], media: [11, 8, 9], atletica: [14, 8, 9], robusta: [14, 13, 13], grande: [16, 18, 17] };
   op('o-sexo', 'sexo'); op('o-est', 'est'); op('o-comp', 'comp', k => { const [h, c, d] = G[k], b = 2.2 + h / 6; return `<svg viewBox="0 0 44 70" aria-hidden="true"><circle cx="22" cy="8" r="6"/><path d="M${22 - h} 19Q22 13 ${22 + h} 19L${22 + h + 2} 42 ${22 + h + 2 - b} 42 ${22 + c + .5} 28 ${22 + c} 34 ${22 + d} 43 ${22 + d * .8} 68 ${23.5} 68 22 48 20.500 68 ${22 - d * .8} 68 ${22 - d} 43 ${22 - c} 34 ${22 - c - .5} 28 ${22 - h - 2 + b} 42 ${22 - h - 2} 42Z"/></svg>`; });
   ponHTML($('o-tono'), TONOS.map((c, i) => `<button type="button" data-c="tono" data-k="${i}" aria-label="Tono ${i + 1} de ${TONOS.length}" style="--t:${c};--m:${i < 5 ? '#000' : '#fff'}"></button>`).join(''));
+  ponHTML($('o-pelo'), PELOS.map(([k, n]) => `<button type="button" data-c="pelo" data-k="${k}"><span>${k === 'nada' ? '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M6.500 17.500l11-11"/></svg>' : `<img src="pelo/${k}-mini.webp" alt="" loading="lazy">`}</span>${n}</button>`).join('')); for (const b of $('o-pelo').children) b.setAttribute('aria-pressed', S.pelo === b.dataset.k);
+  ponHTML($('o-color'), COLORES.map(([n, , m], i) => `<button type="button" data-c="color" data-k="${i}" aria-label="${n}" title="${n}" style="--t:${m};--m:${i > 3 && i < 6 ? '#000' : '#fff'}"></button>`).join('')); for (const b of $('o-color').children) b.setAttribute('aria-pressed', S.color === +b.dataset.k);
   for (const b of $('o-tono').children) b.setAttribute('aria-pressed', S.tono === +b.dataset.k);
   document.documentElement.style.setProperty('--tono', TONOS[S.tono]);
 }
 $('p-cuerpo').onclick = async e => {
   const b = e.target.closest('[data-c]'); if (!b || !malla) return; const { c, k } = b.dataset;
   if (c === 'tono') { S.tono = +k; E?.ponerTono(TONOS[S.tono]); if (sin3d) plano(); return anotar(); }
-  S[c] = k; anotar(); if (await cuerpo(true)) pintaAjustes();
-  if (k === 'f' && S.tats.some(t => ['pecho', 'espalda'].includes(t.zona))) pista('Si la ropa tapa tu tatuaje, arrástralo un poco.');
+  if (c === 'pelo' || c === 'color') { S[c] = c === 'color' ? +k : k; peinado(); E?.pide(c === 'pelo' ? 'cuello' : 'alrededor'); return anotar(); }
+  if (c === 'sexo' && S.pelo === DE_SERIE[S.sexo]) S.pelo = DE_SERIE[k];
+  S[c] = k; if (c === 'sexo') peinado(); E?.pide('hombros'); anotar(); const giros = S.tats.map(t => [t, angulo(t)]);
+  if (await cuerpo(true)) {                            // mismo giro respecto al cuerpo nuevo
+    if (E) { for (const [t, g] of giros) if (S.tats.includes(t)) { apuntar(malla, E.P, E.N, t, arriba(t.zona)); girar(malla, E.P, E.N, t, g * Math.PI / 180); } dibujaTats(); foto = copia(); guardar(); }
+    pintaAjustes();
+  }
+  if (c === 'sexo' && S.tats.some(t => (k === 'f' ? ['pecho', 'espalda'] : ['muslo']).includes(base(t.zona)))) pista('Si la ropa tapa tu tatuaje, arrástralo un poco.');
 };
 function pintar() {
   pintaDisenos(); pintaZonas(); if (malla) pintaAjustes(); pintaCuerpo();
-  $('deshacer').disabled = !pasado.length; $('rehacer').disabled = !futuro.length; $('revisar').disabled = !S.tats.length;
+  $('deshacer').disabled = !pasado.length; $('rehacer').disabled = !futuro.length; if ($('revisar').disabled && S.tats.length) anima($('revisar'), { scale: [1, 1.14, 1] }, { duration: 420 }); $('revisar').disabled = !S.tats.length;
 }
 $('camara').onclick = e => { const b = e.target.closest('button'); if (!b || !E) return; b.dataset.z ? E.acercar(+b.dataset.z) : E.vista(b.dataset.v); };
 
@@ -212,10 +236,10 @@ function plano() {
 let folio = '', folioDe = '', blob = null;
 const b64 = { de: s => btoa(String.fromCharCode(...new TextEncoder().encode(s))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''), a: s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0))) };
 const r3 = x => Math.round(x * 1000) / 1000;
-const codigo = () => b64.de(JSON.stringify([1, folio, S.sexo, S.comp, S.est, S.tono, S.tats.map(t => [t.d, t.t, r3(t.u), r3(t.v), r3(t.a), r3(t.b), t.cm, t.esp ? 1 : 0])]));
+const codigo = () => b64.de(JSON.stringify([1, folio, S.sexo, S.comp, S.est, S.tono, S.tats.map(t => [t.d, t.t, r3(t.u), r3(t.v), r3(t.a), r3(t.b), t.cm, t.esp ? 1 : 0]), S.pelo, S.color]));
 function deCodigo(c) {
-  const [v, f, sexo, comp, est, tono, tats] = JSON.parse(b64.a(c)); if (v !== 1 || !OPC.sexo[sexo] || !OPC.comp[comp] || !OPC.est[est] || !TONOS[tono] || !Array.isArray(tats)) throw 0;
-  const n = { sexo, comp, est, tono, tats: tats.slice(0, 8).map(([d, t, u, v, a, b, cm, e], i) => { const N = [t, u, v, a, b, cm]; if (!N.every(Number.isFinite) || !Number.isInteger(t) || t < 0 || t >= malla.I.length / 3) throw 0; return { id: i + 1, d: String(d), t, u, v, a, b, cm: Math.max(2, Math.min(45, cm)), esp: !!e, zona: malla.zonaDe(t) }; }) };
+  const [v, f, sexo, comp, est, tono, tats, pelo, color] = JSON.parse(b64.a(c)); if (v !== 1 || !OPC.sexo[sexo] || !OPC.comp[comp] || !OPC.est[est] || !TONOS[tono] || !Array.isArray(tats)) throw 0;
+  const n = { sexo, comp, est, tono, pelo, color, tats: tats.slice(0, 8).map(([d, t, u, v, a, b, cm, e], i) => { const N = [t, u, v, a, b, cm]; if (!N.every(Number.isFinite) || !Number.isInteger(t) || t < 0 || t >= malla.I.length / 3) throw 0; return { id: i + 1, d: String(d), t, u, v, a, b, cm: Math.max(2, Math.min(45, cm)), esp: !!e, zona: malla.zonaDe(t) }; }) };
   return { n, f: String(f).replace(/[^\w-]/g, '').slice(0, 20) };
 }
 const publico = () => /^https?:$/.test(location.protocol) && !('claude' in window);
@@ -245,7 +269,7 @@ async function hacerFicha() {
 }
 $('revisar').onclick = async () => {
   const f = copia(); if (f !== folioDe) { folioDe = f; const az = crypto.getRandomValues(new Uint8Array(5)); folio = `MT-${new Date().getFullYear()}-${[...az].map(b => '23456789ABCDEFGHJKLMNPQRSTUVWXYZ'[b & 31]).join('')}`; }
-  $('ficha').removeAttribute('src'); $('final').showModal(); $('final').scrollTop = 0; $('t-final').focus({ preventScroll: true });
+  $('ficha').removeAttribute('src'); $('final').showModal(); if (E) E.pausa = true; $('final').scrollTop = 0; $('t-final').focus({ preventScroll: true });
   const hoy = new Date(); $('fecha').min = `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, '0')}-${String(hoy.getDate()).padStart(2, '0')}`;
   const c = await hacerFicha(); blob = await new Promise(r => c.toBlob(r, 'image/png')); const u = $('ficha').src; if (u.startsWith('blob:')) URL.revokeObjectURL(u); $('ficha').src = URL.createObjectURL(blob); arma();
   try { $('compartir').hidden = !navigator.canShare?.({ files: [archivo()] }) || !publico(); } catch { $('compartir').hidden = true; }
@@ -264,6 +288,7 @@ $('bajar').onclick = async () => {
   const a = document.createElement('a'); a.href = $('ficha').src; a.download = `${folio}.png`; a.click();
 };
 $('compartir').onclick = () => navigator.share({ files: [archivo()], title: `Propuesta ${folio}` }).catch(() => { });
+$('final').onclose = () => { if (E) E.pausa = false; };
 $('cerrar').onclick = () => $('final').close(); $('final').onclick = e => { if (e.target === $('final')) $('final').close(); };
 
 /* ---------- Arranque ---------- */
@@ -272,15 +297,19 @@ ficha('diseno'); pintar();
   [malla, mapa] = await Promise.all([cargarMalla(), fetch('cuerpos/mapa.json').then(r => r.json())]);
   let inicio = null, abierto = '';
   const c = location.hash.match(/^#c=([\w-]+)$/);
-  if (c) try { const { n, f } = deCodigo(c[1]); inicio = JSON.stringify(n); abierto = f; } catch { pista('Ese enlace no se pudo leer.'); }
+  if (c) try { const { n, f } = deCodigo(c[1]); inicio = JSON.stringify(conPelo(n)); abierto = f; } catch { pista('Ese enlace no se pudo leer.'); }
   if (!inicio) try { const g = JSON.parse(localStorage.getItem(CLAVE)); if (g) { for (const [id, p] of g.p) propias.set(id, p); const s = JSON.parse(g.s); if (TONOS[s.tono] && OPC.comp[s.comp] && s.tats.every(t => ZONAS[base(t.zona)] && t.t < malla.I.length / 3)) inicio = g.s; } } catch { }
   try { const m = await import('./escena.js'); if (new URLSearchParams(location.search).has('2d')) throw Error('2d'); E = m.crearEscena($('lienzo'), malla, avisos); }
   catch (e) { E = null; sin3d = true; document.body.classList.add('plano'); $('plano').hidden = false; }
-  if (inicio) S = { ...JSON.parse(inicio), tats: [] };
+  if (inicio) S = { ...conPelo(JSON.parse(inicio)), tats: [] };
   if (E) { E.ponerTono(TONOS[S.tono]); await cuerpo(false); }
-  if (inicio) await restaurar(inicio, false); else foto = copia();
+  if (inicio) await restaurar(inicio, false); else { foto = copia(); peinado(); }
   if (abierto) { folio = abierto; folioDe = foto; }
-  if (sin3d) plano(); pintar(); $('carga').classList.add('fuera');
+  if (sin3d) plano(); pintar(); $('carga').classList.add('fuera'); E?.decorar().catch(() => { });
+  const pedido = location.hash.match(/^#d=([\w-]+)$/)?.[1], ya = pedido && S.tats.find(t => t.d === pedido);   // viene de la página con un diseño elegido
+  if (pedido) history.replaceState(null, '', location.pathname + location.search);
+  if (ya) { escoge(ya.id); ficha('ajustar'); E?.enfocar(ya, ya.zona); return; } if (DISENOS.some(d => d.id === pedido)) { sel = null; return elegir(pedido); }
+  if (!abierto) E?.entrada();
   if (abierto) { const t = S.tats[0]; if (t && E) E.enfocar(t, t.zona); pista(`Propuesta ${abierto}`); }
   else if (sin3d) pista('Tu equipo no muestra 3D. Puedes elegir lugar y diseño sobre la silueta.', 7000);
   else if (!S.tats.length) pista('Elige un diseño o toca el cuerpo.', 6000);

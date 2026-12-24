@@ -48,17 +48,41 @@ export async function cargarMalla() {
   const zonaDe = t => zona[t >> 3], porIndice = [];
   for (const [n, z] of Object.entries(info.zonas)) porIndice[z.i] = n;
   return { info, N, Q, I, cuenta, deQ, subdividir, nv, zona, zonaDe: t => porIndice[zonaDe(t)],
-    ropa: ropa.map(r => subdividir(Float32Array.from(r, x => x / 255), 1)),
+    cubre: ropa.map(r => subdividir(Float32Array.from(r, x => x / 255), 1)),
     inicio: z => ({ t: info.zonas[z].cara * 8 + 1, u: .5, v: .5 }) };
 }
 
 const guardados = new Map();
-export async function cargarCuerpo(m, id) {
-  if (!guardados.has(id)) guardados.set(id, leer(id + '.bin').then(r => r.arrayBuffer()).then(b => ({
-    P: m.subdividir(Float32Array.from(new Int16Array(b, 0, m.nv * 3), x => x / 100), 3),
-    ao: m.subdividir(Float32Array.from(new Uint8Array(b, m.nv * 6, m.nv), x => x / 255), 1)
-  })).catch(e => { guardados.delete(id); throw e; }));
-  return guardados.get(id);
+const unaVez = (id, f) => { if (!guardados.has(id)) guardados.set(id, f().catch(e => { guardados.delete(id); throw e; })); return guardados.get(id); };
+const deByte = (b, i, n) => Float32Array.from(new Uint8Array(b, i, n), x => x / 255);
+/* Un cuerpo y su prenda, ya vestida: P y ao son la piel; G y aoG, la tela */
+export const cargarCuerpo = (m, id) => unaVez(id, async () => {
+  const b = await leer(id + '.bin').then(r => r.arrayBuffer()), nv = m.nv, ng = m.info.ropa[id[0]][0], q = nv * 6 + ng * 6;
+  return { P: m.subdividir(Float32Array.from(new Int16Array(b, 0, nv * 3), x => x / 100), 3), G: Float32Array.from(new Int16Array(b, nv * 6, ng * 3), x => x / 100), ao: m.subdividir(deByte(b, q, nv), 1), aoG: deByte(b, q + nv, ng) };
+});
+/* Malla de la prenda: triángulos, vértice de piel más cercano y distancias (cm) para costuras y franjas */
+export const cargarRopa = (m, s) => unaVez('ropa-' + s, async () => {
+  const b = await leer(`ropa-${s}.bin`).then(r => r.arrayBuffer()), [n, t] = m.info.ropa[s], q = t * 6 + n * 2, cm = i => Float32Array.from(new Uint8Array(b, q + n * i, n), x => x / 25), M = new Float32Array(n * 3);
+  [cm(0), cm(1), cm(2)].forEach((c, j) => c.forEach((x, i) => { M[i * 3 + j] = x; }));
+  return { I: new Uint16Array(b, 0, t * 3), cerca: new Uint16Array(b, t * 6, n), M };
+});
+/* Pesos de los huesos (los 4 mayores por vértice) y desplazamiento de los párpados */
+export const cargarHuesos = m => unaVez('huesos', async () => {
+  const b = await leer('huesos.bin').then(r => r.arrayBuffer()), nh = m.info.nHuesos, np = m.info.parpado, { N, nv } = m, W = [];
+  for (let h = 0; h < nh; h++) W.push(m.subdividir(deByte(b, h * nv, nv), 1));
+  const I = new Uint8Array(N * 4), K = new Float32Array(N * 4);
+  for (let v = 0; v < N; v++) { let s = 0; for (let k = 0; k < 4; k++) { let g = 0, x = 0; for (let h = 0; h < nh; h++) { const w = W[h][v]; if (w > x && !(k && (I[v * 4] === h || k > 1 && I[v * 4 + 1] === h || k > 2 && I[v * 4 + 2] === h))) { x = w; g = h; } } I[v * 4 + k] = g; K[v * 4 + k] = x; s += x; } for (let k = 0; k < 4; k++) K[v * 4 + k] /= s || 1; }
+  const o = nh * nv, pi = new Uint16Array(b.slice(o, o + np * 2)), pd = new Int16Array(b.slice(o + np * 2, o + np * 8)), D = new Float32Array(nv * 3);
+  pi.forEach((v, i) => { for (let j = 0; j < 3; j++) D[v * 3 + j] = pd[i * 3 + j] / 1000; });
+  return { I, K, parpado: m.subdividir(D, 3) };
+});
+const PELO = new URL('pelo/', import.meta.url);
+export const cargarPelo = n => unaVez('pelo-' + n, async () => {
+  const r = await fetch(new URL(n + '.bin', PELO)); if (!r.ok) throw Error(n); const b = await r.arrayBuffer(), [v, t] = new Uint16Array(b, 0, 2), img = new Image(); img.src = new URL(n + '.webp', PELO); await img.decode();
+  return { n: v, ref: new Uint16Array(b, 4, v * 3), w: new Int16Array(b, 4 + v * 6, v * 3), o: new Int16Array(b, 4 + v * 12, v * 3), uv: Float32Array.from(new Uint16Array(b, 4 + v * 18, v * 2), x => x / 65535), I: new Uint16Array(b, 4 + v * 22, t), img };
+});
+export function peinar(h, P, R) {                   // coloca cada mechón según la cabeza que toque
+  for (let i = 0; i < h.n * 3; i++) { const c = i % 3, k = i - c; R[i] = h.o[i] / 500 + (P[h.ref[k] * 3 + c] * h.w[k] + P[h.ref[k + 1] * 3 + c] * h.w[k + 1] + P[h.ref[k + 2] * 3 + c] * h.w[k + 2]) / 10000; }
 }
 
 export function normales(m, P, R) {

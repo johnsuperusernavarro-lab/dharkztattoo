@@ -82,6 +82,7 @@ function ver(i) {
   $('v-img').src = `img/${t.archivo}.webp`; $('v-img').alt = t.alt;
   $('v-nombre').textContent = t.nombre; $('v-datos').textContent = [t.estilo, t.zona].filter(Boolean).join(', ');
   $('v-guardar').dataset.guarda = 't-' + t.archivo; $('v-guardar').innerHTML = ICONO + '<span></span>';
+  const m = D.modoTatuarse && t.modo; $('v-modo').hidden = !m; if (m) $('v-modo').href = `${D.modoTatuarse}#d=${t.modo}`;
   pintarPlancha();
 }
 $('muro').addEventListener('click', e => { const b = e.target.closest('.ver'); if (b) { ver(+b.dataset.i); visor.showModal(); } });
@@ -89,7 +90,23 @@ $('v-ant').addEventListener('click', () => ver(pieza - 1));
 $('v-sig').addEventListener('click', () => ver(pieza + 1));
 $('v-cerrar').addEventListener('click', () => visor.close());
 visor.addEventListener('keydown', e => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d) ver(pieza + d); });
-if (D.modoTatuarse) { $('modo-ir').href = D.modoTatuarse; $('modo-listo').hidden = false; $('modo-pronto').hidden = true; }
+/* ---------- Modo Tatuarse: el personaje gira con el scroll o con el dedo ---------- */
+const VISTAS = 24; let giroMano = 0, giroScroll = 0, vistaPuesta = -1;
+function girar() {
+  const v = ((Math.round(giroScroll + giroMano) % VISTAS) + VISTAS) % VISTAS; if (v === vistaPuesta) return; vistaPuesta = v;
+  $('maniqui-fig').style.backgroundPosition = `${v % 6 * 20}% ${Math.floor(v / 6) * 100 / 3}%`;
+}
+if (D.modoTatuarse) {
+  $('modo-ir').href = D.modoTatuarse; $('modo-listo').hidden = false; $('modo-pronto').hidden = true; $('maniqui').hidden = false; $('modo').classList.add('con-maniqui');
+  const flash = T.filter(t => t.modo).slice(0, 4);
+  $('modo-flash').innerHTML = flash.map(t => `<li><a href="${D.modoTatuarse}#d=${t.modo}" aria-label="Probar ${t.nombre} en 3D"><img src="${D.modoTatuarse}disenos/${t.modo === 'todo' ? 'todo-tiene-su-tiempo' : t.modo}.webp" alt="" loading="lazy"></a></li>`).join('');
+  const fig = $('maniqui-fig'); let g = null;
+  new IntersectionObserver((e, o) => { if (!e[0].isIntersecting) return; o.disconnect(); fig.classList.add('lista');
+    if (!navigator.connection?.saveData) for (const u of ['lib/three.min.js', 'escena.js', 'cuerpo.js', 'cuerpos/malla.bin', 'cuerpos/m-media-media.bin']) { const l = document.createElement('link'); l.rel = 'prefetch'; l.href = D.modoTatuarse + u; document.head.append(l); } }, { rootMargin: '60% 0px' }).observe($('modo'));
+  fig.addEventListener('pointerdown', e => { g = { x: e.clientX, v: giroMano }; fig.setPointerCapture(e.pointerId); });
+  fig.addEventListener('pointermove', e => { if (g) { giroMano = g.v + (e.clientX - g.x) / 16; girar(); } });
+  for (const ev of ['pointerup', 'pointercancel']) fig.addEventListener(ev, () => { g = null; });
+}
 
 /* ---------- Scroll: siempre el nativo; aquí solo se lee la posición ---------- */
 const entre = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
@@ -109,6 +126,7 @@ function leer() {
   $$('.flor[data-mueve]').forEach(f => { const r = f.parentElement.getBoundingClientRect(); if (r.top < vh && r.bottom > 0 && !quieto.matches) f.style.translate = `0 ${(r.top / vh * f.dataset.mueve).toFixed(1)}px`; });
   const m = caja('modo');
   $$('.modo .flor')[0].style.setProperty('--brota', quieto.matches ? 1 : entre((vh * .8 - m.top) / (vh * .75)));
+  if (m.top < vh && m.bottom > 0) { giroScroll = quieto.matches ? 2 : 2 - entre((m.top) / vh, -1, 1) * 7; girar(); $('maniqui').style.setProperty('--sube', quieto.matches ? 1 : entre((vh - m.top) / (vh * .7))); }
   const c = caja('cita');
   document.body.classList.toggle('en-inicio', caja('inicio').bottom > vh * .35);
   document.body.classList.toggle('sin-plancha', caja('estilos').top > vh * .6 || c.top < vh * .7);

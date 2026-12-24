@@ -1,0 +1,11 @@
+<!doctype html><meta charset=utf-8><div style="width:500px;height:820px"><canvas id=c></canvas></div>
+<script type=module>
+/* Dibuja el personaje de la portada (24 vistas) en una sola imagen. La abre giro.js */
+import { cargarMalla, apuntar } from '../cuerpo.js'; import { crearEscena } from '../escena.js'; import { DISENOS } from '../catalogo.js';
+const nada = () => { }, m = await cargarMalla(), E = crearEscena(document.getElementById('c'), m, { alPintar: nada }); await E.ponerCuerpo('m-atletica-media', 0, false); E.ponerTono('#bd8559'); E.colorPelo('#15100f'); await E.ponerPelo('pelo', 'short01'); await E.ponerPelo('cejas', 'cejas-m');
+const T = [['mariposas', 'antebrazo-izq', 21], ['calavera', 'pecho', 15], ['crisantemo', 'espalda', 27], ['serpiente', 'pantorrilla-izq', 24], ['arana', 'brazo-der', 11], ['daga', 'espinilla-der', 19], ['luna', 'hombro-izq', 9], ['todo', 'antebrazo-der', 20]];
+const L = []; for (const [i, [d, z, cm]] of T.entries()) { const D = DISENOS.find(x => x.id === d), im = new Image(); im.src = '../disenos/' + D.archivo; await im.decode(); const w = im.naturalWidth || 400, h = im.naturalHeight || 1000, k = 1024 / Math.max(w, h), l = document.createElement('canvas'); l.width = w * k; l.height = h * k; l.getContext('2d').drawImage(im, 0, 0, l.width, l.height); const t = { id: i + 1, d: { id: d, lienzo: l, asp: w / h }, cm, ...m.inicio(z) }; apuntar(m, E.P, E.N, t, m.info.zonas[z].arriba); L.push(t); }
+E.tatuajes(L, null); await new Promise(r => setTimeout(r, 2500));
+const s = document.createElement('canvas'); s.width = 500 * 6; s.height = 820 * 4; for (let i = 0; i < 24; i++) s.getContext('2d').drawImage(E.giro(500, 820, i / 24 * Math.PI * 2, '#17131d'), i % 6 * 500, (i / 6 | 0) * 820);
+window.hoja = s.toDataURL('image/png');
+</script>

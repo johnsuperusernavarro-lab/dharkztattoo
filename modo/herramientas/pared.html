@@ -1,0 +1,18 @@
+<!doctype html><meta charset=utf-8><style>
+@font-face{font-family:G;src:url(/fuentes/grenze-gotisch-latin-wght-normal.woff2)}
+*{box-sizing:border-box}body{margin:0;width:4096px;height:2048px;overflow:hidden;background:#3a3446;position:relative}
+
+.m{position:absolute;background:#6a48f0;-webkit-mask:url(/img/crisantemo.webp) center/contain no-repeat;opacity:.85}
+.h{position:absolute;background:#d9d1c6;padding:22px;box-shadow:0 10px 24px #000b;display:grid;place-items:center}
+.h img{position:absolute;inset:24px;width:calc(100% - 48px);height:calc(100% - 48px);object-fit:contain;filter:brightness(.25)}
+.h::before{content:"";position:absolute;top:-14px;left:50%;width:74px;height:30px;margin-left:-37px;background:#e9ab2bcc;transform:rotate(var(--c,-4deg))}
+.k{background:#0f0c14}.k img{filter:brightness(0) invert(.86)}.v{background:#4527c4}.v img{filter:brightness(0) invert(1)}.r{background:#8d1128}.r img{filter:brightness(0) invert(.95)}.o{background:#c98f1f}
+.z{position:absolute;left:0;right:0;bottom:0;height:150px;background:#0b090e}
+.l{position:absolute;left:0;right:0;bottom:150px;height:12px;background:#e9ab2b;opacity:.75}
+</style><body><script>
+const f=['calavera.webp','mariposas.webp','mascaras.webp','arana.webp','todo-tiene-su-tiempo.webp','gatos.webp','mandala.webp','serpiente.svg','daga.svg','rama.svg','luna.svg','crisantemo.webp'];
+// x, y, ancho, alto, giro, diseño, color
+const H=[[70,760,300,400,-3,0,''],[400,700,230,300,2,8,'k'],[410,1040,270,330,-2,3,'o'],[90,1200,280,280,3,6,''],[700,820,220,440,1,1,''],[715,1300,240,220,-4,5,'r'],[90,420,260,300,2,11,'v'],[400,390,240,270,-3,10,''],[700,470,240,310,3,9,''],
+[2030,700,300,390,2,2,''],[2360,760,220,440,-2,7,'k'],[2620,690,290,290,3,6,'v'],[2050,1130,280,260,-3,10,'o'],[2620,1020,230,430,-1,4,''],[2370,1240,220,230,3,3,''],[2060,400,230,260,-4,9,'k'],[2330,430,280,290,2,0,'r'],[2650,370,250,280,-2,8,'']];
+document.body.innerHTML=`<div class=m style="left:900px;top:120px;width:1080px;height:1900px"></div><div class=m style="left:2950px;top:120px;width:1080px;height:1900px;transform:scaleX(-1)"></div>`+H.map(([x,y,w,h,g,d,c],i)=>`<div class="h ${c}" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px;transform:rotate(${g}deg);--c:${(i*37%13)-6}deg"><img src="/modo/disenos/${f[d]}"></div>`).join('')+'<div class=l></div><div class=z></div>';
+</script>

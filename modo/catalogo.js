@@ -23,3 +23,7 @@ export const ZONAS = {
   muslo: ['Muslo', 26, 34], espinilla: ['Espinilla', 15, 30], pantorrilla: ['Pantorrilla', 18, 28], pie: ['Pie', 8, 13]
 };
 export const TONOS = ['#f3dccb', '#ecc9ae', '#e2b592', '#d29f78', '#bd8559', '#a26c45', '#855435', '#683f29', '#4c2e20', '#352119'];
+/* Peinados: archivo en modo/pelo/ y nombre */
+export const PELOS = [['nada', 'Sin pelo'], ['short04', 'Rapado'], ['short01', 'Corto'], ['short02', 'Despeinado'], ['short03', 'Con raya'], ['afro01', 'Afro'], ['bob02', 'Melena'], ['bob01', 'Melena ladeada'], ['long01', 'Largo'], ['ponytail01', 'Coleta'], ['braid01', 'Trenza']];
+/* Color de pelo: nombre, color en 3D y color de la muestra */
+export const COLORES = [['Negro', '#15100f', '#1c1716'], ['Castaño oscuro', '#38211a', '#3d261c'], ['Castaño', '#6b412a', '#6b432c'], ['Cobrizo', '#a8481f', '#a84a22'], ['Rubio', '#d6a862', '#d3a761'], ['Gris', '#b9b5b8', '#b5b1b4'], ['Rojo', '#b8142c', '#b5122b'], ['Violeta', '#5a35d8', '#5a37d2']];

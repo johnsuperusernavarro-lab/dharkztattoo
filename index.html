@@ -97,11 +97,16 @@
 
   <section class="modo" id="modo" aria-labelledby="t-modo">
     <div class="marco" aria-hidden="true"><div class="flor"></div></div>
+    <div class="maniqui" id="maniqui" hidden><div id="maniqui-fig" role="img" aria-label="Personaje 3D del Modo Tatuarse con varios tatuajes del estudio"></div></div>
     <div class="modo-texto">
       <h2 id="t-modo">Modo Tatuarse</h2>
       <p class="lema">Tu cuerpo. Tu estilo. Tu próximo tatuaje.</p>
       <p>Elige un modelo, ajusta su complexión y su tono de piel, y prueba diseños del estudio o tus propias referencias en 3D.</p>
-      <div id="modo-listo" hidden><a class="boton" id="modo-ir" target="_blank" rel="noopener">Diseña tu próximo tatuaje</a></div>
+      <div id="modo-listo" hidden>
+        <a class="boton" id="modo-ir">Diseña tu próximo tatuaje</a>
+        <p class="modo-guia" id="modo-guia">O empieza con uno de estos:</p>
+        <ul class="modo-flash" id="modo-flash" aria-labelledby="modo-guia"></ul>
+      </div>
       <div id="modo-pronto">
         <p><strong>Está en construcción.</strong> Mientras tanto, cuéntale tu idea al artista.</p>
         <a class="boton" href="#cita">Contar mi idea</a>
@@ -179,6 +184,7 @@
   <div class="v-pie">
     <div><h3 id="v-nombre"></h3><p id="v-datos"></p></div>
     <button type="button" class="guardar" id="v-guardar"><span></span></button>
+    <a class="enlace" id="v-modo" hidden>Pruébalo en 3D</a>
     <button type="button" class="enlace" id="v-ant">Anterior</button>
     <button type="button" class="enlace" id="v-sig">Siguiente</button>
     <button type="button" class="enlace" id="v-cerrar">Cerrar</button>

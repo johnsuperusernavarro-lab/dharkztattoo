@@ -293,6 +293,30 @@ footer .firma{font-size:clamp(56px,14vw,220px)}
 .plancha .boton:hover{background:#d61c39}
 .plancha li{border-color:#a7a2ae}
 
+/* Modo Tatuarse: personaje y diseños para empezar */
+@media(prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}
+#t-modo{view-transition-name:titulo-modo}
+::view-transition-old(root){animation:.3s both vt-sale}
+::view-transition-new(root){animation:.55s cubic-bezier(.5,0,.2,1) both vt-mancha}
+@keyframes vt-sale{to{opacity:.4}}
+@keyframes vt-mancha{from{clip-path:circle(0 at 65% 55%)}to{clip-path:circle(130% at 65% 55%)}}
+.maniqui{--sube:1;position:absolute;z-index:1;right:max(5vw,calc(var(--lado) + 20px));bottom:3vh;height:min(88vh,900px);aspect-ratio:500/820;opacity:var(--sube);transform:translateY(calc((1 - var(--sube))*90px))}
+#maniqui-fig{width:100%;height:100%;background-size:600% 400%;filter:drop-shadow(10px 8px 0 #000);cursor:grab;touch-action:pan-y;user-select:none}
+#maniqui-fig.lista{background-image:url(img/modo-giro.webp)}
+#maniqui-fig:active{cursor:grabbing}
+.con-maniqui{position:relative;padding-bottom:130px}
+.con-maniqui h2{font-size:clamp(60px,min(8.6vw,14.5vh),128px)}
+.con-maniqui p{margin-top:14px}.con-maniqui .boton{margin-top:20px}
+.con-maniqui .modo-texto{max-width:min(600px,48vw)}
+.modo .modo-guia{margin-top:22px;font-weight:600}
+.modo-flash{display:flex;gap:12px;margin-top:12px}
+.modo-flash a{display:block;width:92px;height:92px;padding:9px;background:#fff;box-shadow:5px 5px 0 #000;transition:transform .25s cubic-bezier(.3,1.7,.5,1),box-shadow .25s}
+.modo-flash li:nth-child(odd) a{transform:rotate(-3deg)}.modo-flash li:nth-child(even) a{transform:rotate(2deg)}
+.modo-flash li a:hover,.modo-flash li a:focus-visible{transform:translateY(-7px) rotate(0) scale(1.06);box-shadow:9px 12px 0 #000}
+.modo-flash img{width:100%;height:100%;object-fit:contain}
+.modo .boton{transition:background .15s,scale .18s cubic-bezier(.3,1.8,.5,1)}.modo .boton:active{scale:.95}
+@media(prefers-reduced-motion:reduce){.modo-flash a,.modo .boton{transition:none}}
+
 @media(max-width:1000px){.barra nav{display:none}.barra .boton{margin-left:auto}.muro{columns:2}}
 @media(max-width:820px){
   :root{--barra:64px}
@@ -325,6 +349,11 @@ footer .firma{font-size:clamp(56px,14vw,220px)}
   .muro .ver>span{font-size:21px;padding:10px 46px 16px 0}
   .modo{align-items:end;padding:52vh 20px 100px}
   .modo .flor{height:100vh;bottom:auto;top:-46vh;right:-14%;-webkit-mask:linear-gradient(#000 86%,transparent 99%);mask:linear-gradient(#000 86%,transparent 99%);opacity:calc(var(--brota)*.85)}
+  .con-maniqui{padding-top:calc(60vh + 96px)}
+  .maniqui{right:auto;left:50%;bottom:auto;top:76px;height:60vh;translate:-50% 0}
+  #maniqui-fig{filter:drop-shadow(6px 5px 0 #000)}
+  .con-maniqui .modo-texto{max-width:none}
+  .modo-flash{gap:10px}.modo-flash a{width:auto;aspect-ratio:1;height:auto}.modo-flash li{flex:1;max-width:92px}
   .modo h2{font-size:58px}
   .modo p{margin-top:14px;font-size:17px}
   .modo .lema{font-size:21px}

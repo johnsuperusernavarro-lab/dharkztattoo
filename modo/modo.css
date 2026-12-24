@@ -31,17 +31,16 @@ header h1{font-size:30px;margin-right:auto;white-space:nowrap}
 header .boton{min-height:44px;margin-left:8px}
 
 main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 400px}
-.escena{position:relative;overflow:hidden;background:radial-gradient(circle,#000 30%,transparent 34%) 0 0/11px 11px,linear-gradient(#2d2935,#1d1a22)}
+.escena{position:relative;overflow:hidden;background:linear-gradient(#17151b,#2b2734 60%,#0e0c11)}
 .escena::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 60% 75% at 50% 45%,#0000 30%,#0009);pointer-events:none}
 .escena>*{z-index:1}
-.flor{position:absolute;left:0;bottom:-6%;height:118%;aspect-ratio:1/2;background:var(--violeta);-webkit-mask:url(../img/crisantemo.webp) left bottom/100% auto no-repeat;mask:url(../img/crisantemo.webp) left bottom/100% auto no-repeat;pointer-events:none;z-index:0!important}
 .lona{position:absolute;inset:0}
 #lienzo{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
 #lienzo:active{cursor:grabbing}
 #asa{position:absolute;left:0;top:0;width:44px;height:44px;margin:-22px;border-radius:50%;background:var(--ocre);color:#000;display:grid;place-items:center;cursor:nwse-resize;touch-action:none;z-index:2}
 #asa svg{width:24px}
-#pista{position:absolute;left:50%;top:18px;transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);padding:10px 18px;background:#000;font-weight:600;text-align:center;pointer-events:none;transition:opacity .25s}
-#pista:empty{opacity:0}
+#pista{position:absolute;left:50%;top:18px;transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);padding:10px 18px;background:#000;font-weight:600;text-align:center;pointer-events:none;transition:opacity .25s,visibility .25s}
+#pista:empty,#pista.fuera{opacity:0;visibility:hidden}
 .camara{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);display:flex;background:#000;z-index:2}
 .camara button{min-width:46px;height:46px;padding:0 13px;font-weight:600;font-size:15px}
 .camara button:hover{color:#000;background:var(--ocre)}
@@ -52,9 +51,11 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 400px}
 
 .panel{display:flex;flex-direction:column;background:#000;position:relative;z-index:2;margin-left:-14px;padding-left:14px;clip-path:var(--rasgado);min-height:0}
 .fichas{flex:none;display:grid;grid-template-columns:repeat(4,1fr);padding:8px 14px 0}
-.fichas button{min-height:52px;font-weight:650;color:var(--humo);border-bottom:4px solid var(--asfalto)}
+.fichas button{min-height:52px;font-weight:650;color:var(--humo);border-bottom:4px solid var(--asfalto);transition:color .2s}
+.fichas{position:relative}
+.fichas::after{content:"";position:absolute;left:14px;bottom:0;width:calc((100% - 28px)/4);height:4px;background:var(--ocre);transform:translateX(calc(var(--i,0)*100%));transition:transform .32s cubic-bezier(.3,1.3,.5,1);pointer-events:none}
 .fichas button:hover{color:#fff}
-.fichas [aria-selected=true]{color:#fff;border-color:var(--ocre)}
+.fichas [aria-selected=true]{color:#fff}
 .hoja{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:18px 20px 28px;scrollbar-width:thin;scrollbar-color:var(--borde) #000}
 .guia{margin-bottom:14px}
 .aviso{padding:12px 14px 4px;margin-bottom:14px;background:var(--violeta)}
@@ -117,6 +118,12 @@ legend{font-size:26px;margin-bottom:10px}
 .tonos [aria-pressed=true]::after{content:"";position:absolute;left:50%;top:44%;width:9px;height:17px;border:solid var(--m);border-width:0 3.5px 3.5px 0;transform:translate(-50%,-50%) rotate(45deg)}
 .tonos :focus-visible{outline-color:#fff}
 
+.pelos{grid-template-columns:repeat(4,1fr)}
+.pelos button{padding:4px 2px 7px;font-size:13.5px;line-height:1.2}
+.pelos span{display:grid;place-items:center;aspect-ratio:1;margin-bottom:5px;background:var(--hueso);color:#4a4553}
+.pelos img{width:100%}.pelos svg{width:50%}
+.colores{grid-template-columns:repeat(8,1fr)}.colores button{min-height:44px;padding:0}
+
 dialog{width:min(1080px,100%);max-width:none;max-height:100dvh;padding:0;border:0;background:#000;color:inherit;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);overflow:auto}
 dialog[open]{display:grid}
 dialog::backdrop{background:#000c}
@@ -132,8 +139,43 @@ dialog::backdrop{background:#000c}
 #pedir .boton{width:100%;margin-top:22px}
 #pedir .nota{margin-top:8px}
 
+/* Movimiento */
+@media(prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}
+header h1{view-transition-name:titulo-modo}
+::view-transition-old(root){animation:.3s both sale}
+::view-transition-new(root){animation:.55s cubic-bezier(.5,0,.2,1) both mancha}
+@keyframes sale{to{opacity:.4}}
+@keyframes mancha{from{clip-path:circle(0 at 65% 55%)}to{clip-path:circle(130% at 65% 55%)}}
+button,.boton{transition:background .15s,color .15s,border-color .15s,scale .18s cubic-bezier(.3,1.8,.5,1)}
+button:not(:disabled):active,.boton:active{scale:.94}
+.hoja{animation:hoja .3s cubic-bezier(.2,.8,.3,1)}
+@keyframes hoja{from{opacity:0;translate:0 16px}}
+.disenos li{animation:cae .34s calc(var(--n,0)*32ms) cubic-bezier(.2,.9,.3,1) backwards}
+@keyframes cae{from{opacity:0;translate:0 18px;rotate:-2deg}}
+.disenos img{transition:transform .3s cubic-bezier(.3,1.6,.5,1)}
+.disenos button:hover img,.disenos button:focus-visible img{transform:rotate(-4deg) scale(1.07)}
+.disenos .subir svg{transition:translate .3s cubic-bezier(.3,1.8,.5,1)}.disenos .subir:hover svg{translate:0 -5px}
+.mia{display:block;font-style:normal;font-size:14px;font-weight:650;color:var(--ocre)}
+.vuela{position:fixed;z-index:30;object-fit:contain;padding:8px;background:var(--hueso);pointer-events:none;will-change:transform}
+#asa{animation:brota .36s cubic-bezier(.3,1.7,.5,1)}
+#asa:active{scale:1.18}
+.puestos li{animation:brota .36s cubic-bezier(.3,1.7,.5,1)}
+@keyframes brota{from{scale:0}}
+.mapas path[aria-pressed=true]{animation:late .5s}
+@keyframes late{40%{fill:#fff}}
+.tonos [aria-pressed=true]::after{animation:brota .25s cubic-bezier(.3,1.8,.5,1)}
+.pelos img{transition:scale .25s cubic-bezier(.3,1.6,.5,1)}.pelos button:hover img{scale:1.1}
+#deshacer:not(:disabled):active svg{rotate:-35deg}#rehacer:not(:disabled):active svg{rotate:35deg}.ico svg{transition:rotate .25s cubic-bezier(.3,1.8,.5,1)}
+input[type=range]::-webkit-slider-thumb{transition:scale .18s}input[type=range]:active::-webkit-slider-thumb{scale:1.22}
+dialog[open]{animation:sube .38s cubic-bezier(.2,.9,.3,1)}
+dialog[open]::backdrop{animation:aparece .3s}
+.ficha img[src]{animation:pega .5s cubic-bezier(.2,1.3,.4,1)}
+@keyframes sube{from{translate:0 40px;opacity:0}}
+@keyframes aparece{from{opacity:0}}
+@keyframes pega{from{rotate:-4deg;scale:1.08;opacity:0}}
+
 /* Sin 3D: silueta para elegir lugar */
-.plano .lona,.plano .camara,.plano .flor{display:none}
+.plano .lona,.plano .camara{display:none}
 #plano{position:absolute;inset:70px 16px 16px;display:flex;justify-content:center;gap:4%}
 #plano svg{height:100%;max-width:48%}
 #plano path{fill:var(--tono);stroke:#0005;stroke-width:.6}
@@ -145,7 +187,7 @@ dialog::backdrop{background:#000c}
   header .boton{padding:0 18px;margin-left:4px}
   main{grid-template-columns:none;grid-template-rows:minmax(0,1fr) min(45dvh,390px)}
   .panel{margin:-12px 0 0;padding:12px 0 0;clip-path:polygon(0 12px,7% 3px,14% 11px,23% 1px,31% 12px,40% 5px,49% 13px,58% 2px,67% 10px,76% 4px,85% 13px,93% 3px,100% 9px,100% 100%,0 100%)}
-  .fichas{padding:0 12px}
+  .fichas{padding:0 12px}.fichas::after{left:12px;width:calc((100% - 24px)/4)}
   .fichas button{min-height:46px}
   .hoja{padding:12px 16px 24px}
   .filtros{margin:0 -16px 10px;padding:3px 16px}
@@ -153,7 +195,7 @@ dialog::backdrop{background:#000c}
   .disenos b{font-size:14.5px}.disenos small{display:none}.disenos .im{padding:6px}
   .camara{left:auto;right:0;top:50%;bottom:auto;transform:translateY(-50%);flex-direction:column}.camara button{height:44px;padding:0 8px;min-width:44px;font-size:14px}
   .muestra{height:150px;margin:10px 0}.muestra canvas{max-height:126px}
-  #pista{left:12px;transform:none;max-width:calc(100% - 96px);top:10px;padding:7px 14px;font-size:15px;text-align:left}
+  #pista{left:12px;transform:none;max-width:calc(100% - 96px);top:auto;bottom:24px;padding:7px 14px;font-size:15px;text-align:left}
   .mapas{grid-template-columns:repeat(2,minmax(0,170px));justify-content:center}
   .botones{grid-template-columns:repeat(2,1fr)}
   dialog{width:100%;height:100dvh}
@@ -161,4 +203,4 @@ dialog::backdrop{background:#000c}
   .ficha{padding:60px 18px 10px}#pedir{padding:24px 18px 40px}
 }
 @media(max-width:380px){header h1{font-size:21px}header{gap:0}}
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media(prefers-reduced-motion:reduce){*,::before,::after,::backdrop{animation:none!important;transition:none!important}}
