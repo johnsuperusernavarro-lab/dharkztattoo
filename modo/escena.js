@@ -14,7 +14,7 @@ export function crearEscena(lienzo, malla, avisos) {
   const pm = new T.PMREMGenerator(render); escena.environment = pm.fromScene(new T.RoomEnvironment(), .06).texture; escena.environmentIntensity = .3; pm.dispose();
   const luz = (c, i, x, y, z) => { const l = new T.DirectionalLight(c, i); l.position.set(x, y, z); cam.add(l); cam.add(l.target); l.target.position.set(0, 0, -100); return l; };
   escena.add(cam);                                       // las luces siguen a la cámara: ninguna vista queda a oscuras
-  luz('#fff', 2.5, -130, 120, 20); luz('#e9e4ff', .5, 120, 10, 60); luz('#8d6bff', 1.9, 150, 40, -240);
+  luz('#fff', 2.5, -130, 120, 20); luz('#e9e4ff', .5, 120, 10, 60); luz('#ff2bd6', 1.1, 150, 40, -240); luz('#00e5ff', 1, -150, 50, -240);   // contornos neón: rozan el borde y no cambian el tono de piel de frente
 
   // Piel
   const P = new Float32Array(malla.N * 3), N = new Float32Array(malla.N * 3), geo = new T.BufferGeometry();
@@ -136,7 +136,7 @@ export function crearEscena(lienzo, malla, avisos) {
           vec2 e=min(vMapUv,1.-vMapUv)*lado;float m1=min(e.x,e.y),gr=max(fwidth(m1),.0001);
           float largo=e.x<e.y?vMapUv.y*lado.y:vMapUv.x*lado.x;
           float ln=(1.-smoothstep(gr*1.5,gr*2.5,m1))*step(.45,fract(largo/1.1))*marca;
-          gl_FragColor=mix(gl_FragColor,vec4(1.,.71,.17,1.),ln);`);
+          gl_FragColor=mix(gl_FragColor,vec4(.97,.86,.01,1.),ln);`);
     }; return m;
   }
   const medidas = t => t.d.asp >= 1 ? [t.cm, t.cm / t.d.asp] : [t.cm * t.d.asp, t.cm];

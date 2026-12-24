@@ -70,6 +70,11 @@ function vuela(im) {
   const dx = r.left + r.width / 2 - a.left - a.width / 2, dy = r.top + r.height / 2 - a.top - a.height / 2;
   c.animate([{ transform: 'none' }, { transform: `translate(${dx * .55}px,${dy * .55 - 50}px) rotate(-9deg) scale(1.15)`, offset: .5 }, { transform: `translate(${dx}px,${dy}px) rotate(3deg) scale(.6)`, opacity: .2 }], { duration: 520, easing: 'cubic-bezier(.45,.1,.4,1)' }).finished.finally(() => c.remove());
 }
+/* Golpe: una estrella de un solo destello, en el centro de la escena o donde tocaste */
+function golpe(x, y, espera = 0) {
+  if (calma.matches || !E) return; const g = document.createElement('i'); g.className = 'golpe'; g.style.left = x; g.style.top = y; $('escena').append(g);
+  g.animate([{ scale: .1, rotate: '-30deg', opacity: 1 }, { scale: 1, rotate: '6deg', opacity: 1, offset: .45 }, { scale: 1.25, rotate: '14deg', opacity: 0 }], { duration: 380, delay: espera, fill: 'both', easing: 'cubic-bezier(.2,.9,.3,1)' }).finished.finally(() => g.remove());
+}
 const GESTO = z => z.endsWith('-izq') && /brazo|mano|hombro/.test(z) ? 'miraIzq' : /brazo|mano|hombro/.test(z) ? 'miraDer' : /espalda|cabeza|cuello/.test(z) ? 'alrededor' : 'abajo';
 
 function limites(t) { const [, w, h] = ZONAS[base(t.zona)], a = t.dd.asp; return Math.max(3, Math.floor(2 * Math.min(a >= 1 ? w : w / a, a >= 1 ? h * a : h)) / 2); }
@@ -83,7 +88,7 @@ const siguiente = () => S.tats.reduce((m, t) => Math.max(m, t.id), 0) + 1;
 
 async function elegir(id, im) {
   let dd; try { dd = await diseno(id); } catch { return pista('No se pudo cargar ese diseño. Inténtalo otra vez.'); }
-  const t = actual(); vuela(im); try { navigator.vibrate?.(12); } catch { }
+  const t = actual(); vuela(im); if (!t) golpe('50%', '50%', im ? 430 : 60); try { navigator.vibrate?.(12); } catch { }
   if (t) { t.d = id; t.dd = dd; t.cm = Math.min(t.cm, limites(t)); dibujaTats(); anotar(); return pista('Diseño cambiado, en el mismo lugar.', 2500); }
   if (S.tats.length >= 8) return pista('Ya hay ocho tatuajes. Quita uno para añadir otro.');
   const c = datosDe(id), z = zona || c.zona || 'antebrazo-izq', n = { id: siguiente(), d: id, dd, cm: c.cm || 12, esp: false, a: 0, b: 1 };
@@ -117,7 +122,7 @@ const avisos = {
 
 /* ---------- Paneles ---------- */
 const FICHAS = ['diseno', 'zona', 'ajustar', 'cuerpo']; let abierta = 'diseno', filtro = '', busco = '';
-function ficha(n) { $('fichas').style.setProperty('--i', FICHAS.indexOf(n)); abierta = n; for (const f of FICHAS) { const s = f === n; $('f-' + f).setAttribute('aria-selected', s); $('f-' + f).tabIndex = s ? 0 : -1; $('p-' + f).hidden = !s; } }
+function ficha(n) { document.querySelector('main').dataset.f = n; $('fichas').style.setProperty('--i', FICHAS.indexOf(n)); abierta = n; for (const f of FICHAS) { const s = f === n; $('f-' + f).setAttribute('aria-selected', s); $('f-' + f).tabIndex = s ? 0 : -1; $('p-' + f).hidden = !s; } }
 FICHAS.forEach((f, i) => { $('f-' + f).onclick = () => ficha(f); $('f-' + f).onkeydown = e => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d) { const n = FICHAS[(i + d + 4) % 4]; ficha(n); $('f-' + n).focus(); } }; });
 const ponHTML = (e, h) => { if (e.dataset.h !== h) { e.dataset.h = h; e.innerHTML = h; } };
 
@@ -161,7 +166,7 @@ function pintaAjustes() {
   for (const i of ['tamano', 'giro', 'enderezar', 'espejo', 'cambiar', 'quitar']) $(i).disabled = !t;
   if (!t) { $('t-nombre').textContent = 'Toca un tatuaje'; $('t-zona').textContent = 'para volver a ajustarlo'; $('v-tamano').textContent = $('v-giro').textContent = ''; return; }
   const g = angulo(t); $('t-nombre').textContent = datosDe(t.d).nombre; $('t-zona').textContent = nombreZona(t.zona);
-  $('tamano').max = Math.max(limites(t), t.cm); $('tamano').value = t.cm; $('v-tamano').textContent = textoMedida(t); $('tamano').setAttribute('aria-valuetext', textoMedida(t));
+  $('tamano').max = Math.max(limites(t), t.cm); $('tamano').value = t.cm; $('tamano').style.setProperty('--v', `${(t.cm - 2) / ($('tamano').max - 2) * 100}%`); $('v-tamano').textContent = textoMedida(t); $('tamano').setAttribute('aria-valuetext', textoMedida(t));
   $('giro').value = g; $('v-giro').textContent = textoGiro(g); $('giro').setAttribute('aria-valuetext', textoGiro(g)); $('espejo').setAttribute('aria-pressed', !!t.esp);
 }
 $('puestos').onclick = e => { const b = e.target.closest('button'); if (!b) return; escoge(+b.dataset.t); const t = actual(); E?.enfocar(t, t.zona); };
@@ -308,7 +313,9 @@ ficha('diseno'); pintar();
   if (E) { E.ponerTono(TONOS[S.tono]); await cuerpo(false); }
   if (inicio) await restaurar(inicio, false); else { foto = copia(); peinado(); }
   if (abierto) { folio = abierto; folioDe = foto; }
-  if (sin3d) plano(); pintar(); $('carga').classList.add('fuera'); E?.decorar().catch(() => { });
+  if (sin3d) plano(); pintar();
+  if (E) await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r))));   // la cortina se abre cuando el cuerpo ya está dibujado
+  $('carga').classList.add('fuera'); E?.decorar().catch(() => { });
   const pedido = location.hash.match(/^#d=([\w-]+)$/)?.[1], ya = pedido && S.tats.find(t => t.d === pedido);   // viene de la página con un diseño elegido
   if (pedido) history.replaceState(null, '', location.pathname + location.search);
   if (ya) { escoge(ya.id); ficha('ajustar'); E?.enfocar(ya, ya.zona); return; } if (DISENOS.some(d => d.id === pedido)) { sel = null; return elegir(pedido); }

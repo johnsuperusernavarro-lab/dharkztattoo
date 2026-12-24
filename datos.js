@@ -2,7 +2,7 @@
 window.DATOS = {
   // Número con código de país, solo cifras. Ej.: "593991234567".
   // Vacío: WhatsApp deja elegir el contacto al enviar.
-  whatsapp: "",
+  whatsapp: "593961107887",
 
   // Dirección de MODO TATUARSE. Vacía: la sección avisa que está en construcción.
   modoTatuarse: "modo/",
