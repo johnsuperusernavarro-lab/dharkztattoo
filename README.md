@@ -16,6 +16,10 @@ El scroll es siempre el nativo: `sitio.js` solo lee la posición. La primera ver
 
 Cuatro preguntas que se responden tocando y avanzan solas; lo único que se escribe es el nombre. En pantallas de hasta 820 px el formulario se mueve a `dialog#hoja` y se abre a pantalla completa; en PC queda dentro de la sección. El cuerpo para elegir la zona es `modo/cuerpos/mapa.json`; si no carga, quedan los botones con los nombres. Las opciones están en `sitio.js` (`TEMAS`, `ZONAS`, `TAMANOS`, `DIAS`, `HORAS`).
 
+## Estética
+
+Neón plano con un acento por pantalla, letras recortadas y todo en ángulo, inspirado en los menús de Persona 5 y el color de Cyberpunk: Edgerunners (no usa material de esas obras). Los colores están en `estilos.css`, bloque «Neón», y los de cada estilo en `datos.js`. `recorta()` arma las letras y `corta()` la transición entre secciones; los saltos cortos usan scroll normal. Las fotos de la galería conservan su color real.
+
 ## Motion
 
 Cada elemento se anima una sola vez al entrar en pantalla (clase `vivo`). La cinta de estilos se mueve con el scroll. Con «reducir movimiento» activado en el dispositivo, todo aparece quieto.
@@ -41,4 +45,4 @@ Cuerpos, prendas, peinados y cejas derivados de MakeHuman (CC0). 3D con three.js
 
 Probar: `npx http-server . -p 8080`
 
-La ilustración y los tatuajes son obra de DharkzTattoo. Tipografías: Grenze Gotisch y Hanken Grotesk (licencia OFL).
+La ilustración y los tatuajes son obra de DharkzTattoo. Tipografías: Grenze Gotisch, Anton, Bowlby One, Chakra Petch y Hanken Grotesk (licencia OFL).

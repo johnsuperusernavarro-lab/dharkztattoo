@@ -1,6 +1,7 @@
 @font-face{font-family:Grenze;src:url(../fuentes/grenze-gotisch-latin-wght-normal.woff2) format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:Chakra;src:url(../fuentes/chakra-petch-latin-700-normal.woff2) format("woff2");font-weight:700;font-display:swap}
 @font-face{font-family:Hanken;src:url(../fuentes/hanken-grotesk-latin-wght-normal.woff2) format("woff2");font-weight:100 900;font-display:swap}
-:root{color-scheme:dark;--carbon:#17151b;--asfalto:#2b2832;--borde:#6d6777;--humo:#b3adbb;--hueso:#ebe7ef;--violeta:#4527c4;--ocre:#e9ab2b;--titulo:Grenze,Georgia,serif;
+:root{color-scheme:dark;--carbon:#17151b;--asfalto:#2b2832;--borde:#6d6777;--humo:#b3adbb;--hueso:#ebe7ef;--violeta:#6a00ff;--ocre:#fcee0a;--titulo:Grenze,Georgia,serif;
   --rasgado:polygon(0 0,100% 0,100% 100%,14px 100%,3px 93%,11px 86%,1px 78%,13px 70%,5px 61%,12px 53%,2px 44%,14px 35%,4px 27%,10px 18%,0 9%)}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -14,7 +15,10 @@ button{cursor:pointer;background:none;border:0;padding:0;touch-action:manipulati
 :focus-visible{outline:3px solid var(--ocre);outline-offset:2px}
 svg{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .boton{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 24px;background:var(--ocre);color:#000;font-weight:700;text-decoration:none}
-.boton:hover{background:#ffc654}
+.boton{font-family:Chakra,Hanken,sans-serif;clip-path:polygon(0 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%)}
+.boton:focus-visible{clip-path:none}
+.fichas button,.camara button,.fila.botones button{font-family:Chakra,Hanken,sans-serif;font-weight:700}
+.boton:hover{background:#fff}
 .boton:disabled{background:var(--asfalto);color:#8f8997;cursor:default}
 .enlace{min-height:44px;color:#fff;text-decoration:underline;text-underline-offset:5px;font-weight:600}
 .enlace:hover{color:var(--ocre)}
@@ -24,7 +28,7 @@ svg{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-l
 
 header{flex:none;display:flex;align-items:center;gap:6px;height:64px;padding:0 16px 0 8px;background:#000;position:relative;z-index:3}
 header h1{font-size:30px;margin-right:auto;white-space:nowrap}
-header h1 small{font:700 14px/1 Hanken,sans-serif;background:#e9ab2b;color:#000;padding:4px 8px;margin-left:8px;vertical-align:middle}
+header h1 small{font:700 14px/1 Hanken,sans-serif;background:#fcee0a;color:#000;padding:4px 8px;margin-left:8px;vertical-align:middle}
 .ico,.volver{width:44px;height:44px;display:grid;place-items:center;flex:none;color:inherit}
 .ico svg,.volver svg{width:24px}
 .ico:hover:not(:disabled),.volver:hover{color:var(--ocre)}
@@ -150,7 +154,7 @@ header h1{view-transition-name:titulo-modo}
 ::view-transition-old(root){animation:.3s both sale}
 ::view-transition-new(root){animation:.55s cubic-bezier(.5,0,.2,1) both mancha}
 @keyframes sale{to{opacity:.4}}
-@keyframes mancha{from{clip-path:circle(0 at 65% 55%)}to{clip-path:circle(130% at 65% 55%)}}
+@keyframes mancha{from{clip-path:polygon(100% 0,100% 0,100% 100%,130% 100%)}to{clip-path:polygon(-40% 0,100% 0,100% 100%,-10% 100%)}}
 button,.boton{transition:background .15s,color .15s,border-color .15s,scale .18s cubic-bezier(.3,1.8,.5,1)}
 button:not(:disabled):active,.boton:active{scale:.94}
 .hoja{animation:hoja .3s cubic-bezier(.2,.8,.3,1)}

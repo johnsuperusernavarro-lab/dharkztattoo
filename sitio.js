@@ -41,7 +41,43 @@ function pintarPlancha(nueva) {
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-guarda]'); if (b) alternar(b.dataset.guarda); });
 
+/* ---------- Letras recortadas: cada una con su tipografía, algunas sobre una placa ---------- */
+const CORTES = ['g', 'a', 'cp', 'g', 'b', 'ap', 'g', 'c', 'a', 'gp', 'b', 'a'];
+/* Para que se lea: la i siempre en minúscula, con su punto, y la l siempre en mayúscula */
+const corte = (l, n) => /[ií]/.test(l) ? ['c', 'b', 'cp'][n % 3] : l === 'l' ? ['a', 'ap', 'a'][n % 3] : CORTES[n % CORTES.length];
+function recorta(el, desde = 0) {
+  const t = el.textContent.trim(); let n = desde, i = 0;
+  el.innerHTML = `<span class="oculto">${t}</span><span class="rec" aria-hidden="true">${t.split(/\s+/).map(p => `<span class="pal">${[...p].map(l => `<i class="${corte(l, n++)}" style="--n:${i++}">${l}</i>`).join('')}</span>`).join(' ')}</span>`;
+}
+$$('.opciones a').forEach((a, i) => recorta(a, i * 5));
+
+/* ---------- Corte: tres tajos cruzan la pantalla y del otro lado ya estás en la sección ---------- */
+let cortando = false;
+function llegar(d) {
+  const y = d.id === 'inicio' ? 0 : d.getBoundingClientRect().top + scrollY;
+  scrollTo({ top: y, behavior: 'instant' });
+  try { history.pushState(null, '', '#' + d.id); } catch {}
+  const t = d.querySelector('h1,h2'); if (t) { t.tabIndex = -1; t.focus({ preventScroll: true }); }
+}
+function corta(d, nombre) {
+  if (quieto.matches) return llegar(d);
+  if (cortando) return; cortando = true;
+  const c = $('corte'), b = c.lastElementChild; b.textContent = nombre; recorta(b, 2);
+  c.classList.add('va');
+  setTimeout(() => llegar(d), 440);
+  setTimeout(() => { c.classList.remove('va'); cortando = false; }, 1000);
+}
+
+/* ---------- Menú ---------- */
+const menu = $('menu');
+$('abre-menu').addEventListener('click', () => { menu.showModal(); });
+$('menu-cerrar').addEventListener('click', () => menu.close());
+
 /* ---------- Inicio ---------- */
+for (const l of $$('.opciones')) l.addEventListener('keydown', e => {
+  const d = { ArrowDown: 1, ArrowUp: -1 }[e.key]; if (!d) return;
+  const a = $$('a', l); e.preventDefault(); a[(a.indexOf(document.activeElement) + d + a.length) % a.length].focus();
+});
 const ops = $$('#opciones a'), fondos = $$('.fondo');
 let opcion = 0;
 function elegir(i) {
@@ -49,7 +85,7 @@ function elegir(i) {
   const id = ops[opcion].hash.slice(1);
   ops.forEach((a, n) => a.classList.toggle('elegida', n === opcion));
   if ($('inicio').dataset.color !== id) fondos.forEach(f => { f.classList.toggle('antes', f.classList.contains('activo')); f.classList.toggle('activo', f.dataset.de === id); });
-  $('inicio').dataset.color = id;
+  $('inicio').dataset.color = id; $('rayos').style.rotate = `${opcion * 17}deg`;
 }
 ops.forEach((a, i) => { a.addEventListener('pointerenter', () => elegir(i)); a.addEventListener('focus', () => elegir(i)); });
 let x0 = null;
@@ -60,6 +96,7 @@ addEventListener('pointercancel', () => { x0 = null; });
 /* ---------- Estilos ---------- */
 $('laminas').innerHTML = E.map(e => `<img src="img/estilos/${e.archivo}.webp" alt="" loading="lazy">`).join('');
 $('pasos-estilo').innerHTML = E.map(e => `<li><h3>${e.nombre}</h3><p>${e.texto}</p>${boton('e-' + e.archivo)}</li>`).join('');
+$$('#pasos-estilo h3').forEach((h, i) => recorta(h, i * 3 + 1));
 const laminas = $$('#laminas img'), pasosE = $$('#pasos-estilo li');
 let estilo = -1;
 const telas = $$('.tela i');
@@ -113,6 +150,7 @@ if (D.modoTatuarse) {
   for (const ev of ['pointerup', 'pointercancel']) fig.addEventListener(ev, () => { g = null; });
 }
 
+const cintas = $$('.cinta p');
 /* ---------- Scroll: siempre el nativo; aquí solo se lee la posición ---------- */
 const entre = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const secciones = ['estilos', 'trabajos', 'modo'].map($), enlaces = $$('.barra nav a');
@@ -129,7 +167,7 @@ function leer() {
   pasosE.forEach((li, i) => { const r = li.getBoundingClientRect(), m = Math.abs(entre(mira, r.top, r.bottom) - mira); if (m < d) { d = m; cerca = i; } });
   verEstilo(cerca);
   $$('.flor[data-mueve]').forEach(f => { const r = f.parentElement.getBoundingClientRect(); if (r.top < vh && r.bottom > 0 && !quieto.matches) f.style.translate = `0 ${(r.top / vh * f.dataset.mueve).toFixed(1)}px`; });
-  const ci = $('cinta').parentElement.getBoundingClientRect(); if (ci.top < vh && ci.bottom > 0 && !quieto.matches) $('cinta').style.transform = `translateX(${(-ci.bottom / vh * 26 + 0).toFixed(2)}%)`;
+  const ci = caja('cintas'); if (ci.top < vh && ci.bottom > 0 && !quieto.matches) cintas.forEach((p, i) => { p.style.transform = `translateX(${(i ? ci.bottom / vh * 26 - 32 : -ci.bottom / vh * 26).toFixed(2)}%)`; });
   const m = caja('modo');
   $$('.modo .flor')[0].style.setProperty('--brota', quieto.matches ? 1 : entre((vh * .8 - m.top) / (vh * .75)));
   if (m.top < vh && m.bottom > 0) { giroScroll = quieto.matches ? 2 : 2 - entre((m.top) / vh, -1, 1) * 7; girar(); $('maniqui').style.setProperty('--sube', quieto.matches ? 1 : entre((vh - m.top) / (vh * .7))); }
@@ -287,11 +325,17 @@ hoja.addEventListener('close', () => { clearTimeout(salto); document.documentEle
 addEventListener('popstate', () => { if (hoja.open) hoja.close(); });
 $('hoja-cerrar').addEventListener('click', () => hoja.close());
 $('empezar').addEventListener('click', abrirCita);
-document.addEventListener('click', e => { if (chico.matches && e.target.closest('a[href="#cita"]:not(.saltar)')) { e.preventDefault(); abrirCita(); } });
+document.addEventListener('click', e => { if (chico.matches && e.target.closest('a[href="#cita"]:not(.saltar)')) { e.preventDefault(); if (menu.open) menu.close(); abrirCita(); } });
+document.addEventListener('click', e => {
+  const a = e.target.closest('a[href^="#"]:not(.saltar)'); if (!a || e.defaultPrevented || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  const d = document.getElementById(a.hash.slice(1)); if (!d) return;
+  if (menu.open) menu.close(); else if (Math.abs(d.getBoundingClientRect().top) < innerHeight * 1.5) return;   // cerca: scroll normal
+  e.preventDefault(); corta(d, a.closest('.opciones') ? a.querySelector('.oculto').textContent : d.id === 'inicio' ? 'DharkzTattoo' : d.querySelector('h2 .oculto').textContent);
+});
 
 /* ---------- Motion: cada cosa se anima una vez, al entrar en pantalla ---------- */
-$('cinta').innerHTML = [0, 1, 2].map(() => E.map(e => `<span>${e.nombre}</span>`).join('')).join('');
-$$('main h2').forEach(t => { t.innerHTML = t.textContent.trim().split(/\s+/).map((p, i) => `<span class="pal"><i style="--n:${i}">${p}</i></span>`).join(' '); });
+cintas.forEach(p => { p.innerHTML = [0, 1, 2].map(() => E.map(e => `<span>${e.nombre}</span>`).join('')).join(''); });
+$$('main h2').forEach((t, i) => recorta(t, i * 4));
 const mira = new IntersectionObserver(l => l.forEach(e => { if (e.isIntersecting) { e.target.classList.add('vivo'); mira.unobserve(e.target); } }), { threshold: .15 });
 $$('main h2, #muro li, .cita-aqui, .firma').forEach(e => mira.observe(e));
 

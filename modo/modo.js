@@ -258,7 +258,7 @@ async function hacerFicha() {
   const n = S.tats.length, W = 1500, fila = 470, H = Math.max(1130, 190 + n * fila + 110), c = document.createElement('canvas'), x = c.getContext('2d'); c.width = W; c.height = H;
   const tx = (s, X, Y, f, col = '#000', max) => { x.font = f; x.fillStyle = col; x.fillText(s, X, Y, max); }, T = 'Grenze,Georgia,serif', B = 'Hanken,sans-serif', caja = (X, Y, w, h) => { const g = x.createLinearGradient(0, Y, 0, Y + h); g.addColorStop(0, '#3a3542'); g.addColorStop(1, '#201d26'); x.fillStyle = g; x.fillRect(X, Y, w, h); };
   x.fillStyle = '#ebe7ef'; x.fillRect(0, 0, W, H); x.fillStyle = '#000'; x.fillRect(0, 0, W, 130);
-  tx('Modo Tatuarse', 50, 88, `600 66px ${T}`, '#fff'); x.textAlign = 'right'; tx(folio, W - 50, 84, `700 34px ${B}`, '#e9ab2b'); x.textAlign = 'left';
+  tx('Modo Tatuarse', 50, 88, `600 66px ${T}`, '#fff'); x.textAlign = 'right'; tx(folio, W - 50, 84, `700 34px ${B}`, '#fcee0a'); x.textAlign = 'left';
   const h1 = Math.min(H - 300, 1000), foco = S.tats[0]; caja(50, 170, 470, h1); if (E) x.drawImage(E.foto(470, h1, 'cuerpo', vista(foco)), 50, 170);
   const y = 170 + h1 + 42;
   tx(`Modelo ${OPC.sexo[S.sexo].toLowerCase()}, complexión ${OPC.comp[S.comp].toLowerCase()}`, 50, y, `700 23px ${B}`, '#000', 470); tx(`Estatura ${OPC.est[S.est].toLowerCase()}, tono de piel ${S.tono + 1} de ${TONOS.length}`, 50, y + 32, `400 22px ${B}`, '#000', 470); x.fillStyle = TONOS[S.tono]; x.fillRect(50, y + 48, 470, 14);

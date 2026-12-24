@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <title>DharkzTattoo</title>
-<meta name="claude:search" content="Sitio web de un estudio de tatuajes que se recorre haciendo scroll, con elementos de videojuego. Al bajar, un dibujo se convierte en tatuaje, se exploran ocho estilos, se guardan hasta tres diseños en una plancha y se prepara la cita en cuatro pasos. Campos de color rojo, violeta y ocre, ilustración botánica y letra gótica.">
+<meta name="claude:search" content="Sitio web de un estudio de tatuajes que se recorre haciendo scroll, con elementos de videojuego. Al bajar, un dibujo se convierte en tatuaje, se exploran ocho estilos, se guardan hasta tres diseños en una plancha y se prepara la cita en cuatro pasos. Estética de menú de videojuego: colores neón planos (rojo, amarillo, cian, violeta), letras recortadas, cortes diagonales e ilustración botánica.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="Tatuajes de DharkzTattoo. Explora estilos, guarda lo que te guste y pide tu cita.">
-<meta name="theme-color" content="#b5122b">
+<meta name="theme-color" content="#ff1f3d">
 <meta property="og:title" content="DharkzTattoo">
 <meta property="og:description" content="Explora estilos, guarda lo que te guste y pide tu cita.">
 <meta property="og:image" content="img/compartir.jpg">
@@ -24,12 +24,28 @@
     <a href="#estilos">Estilos</a><a href="#trabajos">Trabajos</a><a href="#modo">Modo Tatuarse</a>
   </nav>
   <a class="boton" href="#cita">Pide tu cita</a>
+  <button type="button" class="abre-menu" id="abre-menu" aria-haspopup="dialog">Menú</button>
 </header>
+
+<dialog class="menu" id="menu" aria-label="Menú">
+  <img src="img/estilos/blackwork.webp" alt="" loading="lazy">
+  <button type="button" class="menu-cerrar" id="menu-cerrar">Cerrar</button>
+  <ul class="opciones">
+    <li><a href="#inicio">Inicio</a></li>
+    <li><a href="#estilos">Estilos</a></li>
+    <li><a href="#trabajos">Trabajos</a></li>
+    <li><a href="#modo">Modo Tatuarse</a></li>
+    <li><a href="#cita">Pide tu cita</a></li>
+  </ul>
+</dialog>
+
+<div class="corte" id="corte" aria-hidden="true"><i></i><i></i><i></i><b></b></div>
 
 <div class="tinta" id="tinta" aria-hidden="true"><i></i><b></b></div>
 
 <main>
   <section class="inicio" id="inicio" data-color="trabajos" aria-labelledby="t-inicio">
+    <div class="rayos" id="rayos" aria-hidden="true"></div>
     <div class="fondos" id="fondos" aria-hidden="true">
       <div class="fondo activo" data-de="trabajos"><img src="img/calavera.webp" alt=""></div>
       <div class="fondo" data-de="estilos"><img src="img/estilos/neotradicional.webp" alt=""></div>
@@ -73,7 +89,7 @@
     </div>
   </section>
 
-  <div class="cinta" aria-hidden="true"><p id="cinta"></p></div>
+  <div class="cintas" id="cintas" aria-hidden="true"><div class="cinta"><p></p></div><div class="cinta"><p></p></div></div>
 
   <section class="estilos" id="estilos" aria-labelledby="t-estilos">
     <div class="tela" aria-hidden="true"><i></i></div>
