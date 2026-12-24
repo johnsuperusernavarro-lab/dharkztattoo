@@ -12,6 +12,14 @@ Los ejemplos japonés, blackwork, neotradicional y realismo se generaron con IA 
 
 El scroll es siempre el nativo: `sitio.js` solo lee la posición. La primera versión, con pantallas separadas, está en el commit `8474a5e`.
 
+## La cita
+
+Cuatro preguntas que se responden tocando y avanzan solas; lo único que se escribe es el nombre. En pantallas de hasta 820 px el formulario se mueve a `dialog#hoja` y se abre a pantalla completa; en PC queda dentro de la sección. El cuerpo para elegir la zona es `modo/cuerpos/mapa.json`; si no carga, quedan los botones con los nombres. Las opciones están en `sitio.js` (`TEMAS`, `ZONAS`, `TAMANOS`, `DIAS`, `HORAS`).
+
+## Motion
+
+Cada elemento se anima una sola vez al entrar en pantalla (clase `vivo`). La cinta de estilos se mueve con el scroll. Con «reducir movimiento» activado en el dispositivo, todo aparece quieto.
+
 ## MODO TATUARSE (`modo/`)
 
 Probador de tatuajes en 3D. Es una página aparte: quien visita el sitio no descarga nada del 3D hasta que entra.

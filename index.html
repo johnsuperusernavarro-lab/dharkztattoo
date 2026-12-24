@@ -73,13 +73,17 @@
     </div>
   </section>
 
+  <div class="cinta" aria-hidden="true"><p id="cinta"></p></div>
+
   <section class="estilos" id="estilos" aria-labelledby="t-estilos">
+    <div class="tela" aria-hidden="true"><i></i></div>
     <div class="intro">
       <h2 id="t-estilos">Encuentra tu estilo</h2>
       <p>Guarda hasta tres en tu plancha. Después los usas para pedir tu cita.</p>
     </div>
     <div class="recorrido">
       <div class="vitrina">
+        <div class="tela" aria-hidden="true"><i></i></div>
         <div class="laminas" id="laminas" aria-hidden="true"></div>
         <p class="rotulo"><span id="rotulo"></span><span id="cuenta"></span></p>
       </div>
@@ -117,25 +121,36 @@
 
   <section class="cita" id="cita" aria-labelledby="t-cita">
     <div class="marco" aria-hidden="true"><div class="flor" data-mueve="140"></div></div>
-    <h2 id="t-cita">Pide tu cita</h2>
+    <div class="cita-portada">
+      <h2 id="t-cita">Pide tu cita</h2>
+      <p>Cuatro preguntas que se responden tocando. Al final escribes tu nombre y lo envías por WhatsApp.</p>
+      <button type="button" class="boton" id="empezar">Empezar</button>
+    </div>
+    <div class="cita-aqui" id="cita-aqui">
     <form id="form" novalidate>
       <ol class="pasos" id="pasos">
-        <li><button type="button">Idea</button></li>
-        <li><button type="button">Zona</button></li>
-        <li><button type="button">Tamaño</button></li>
-        <li><button type="button">Tú</button></li>
+        <li><button type="button">Idea<b></b></button></li>
+        <li><button type="button">Zona<b></b></button></li>
+        <li><button type="button">Tamaño<b></b></button></li>
+        <li><button type="button">Cuándo<b></b></button></li>
       </ol>
+      <div class="cuerpo" id="cuerpo">
       <fieldset class="paso">
         <legend tabindex="-1">¿Qué te quieres tatuar?</legend>
         <div class="refs" id="refs" hidden><p>De tu plancha</p><ul id="refs-lista"></ul></div>
-        <label for="idea">Cuéntalo con tus palabras</label>
-        <textarea id="idea" name="idea" rows="4" aria-describedby="err-idea" placeholder="Un crisantemo con sombras, en negro"></textarea>
-        <p class="nota">Si tienes fotos de referencia, las adjuntas después en el chat.</p>
-        <p class="error" id="err-idea" role="alert"></p>
+        <div class="chips" id="temas"></div>
+        <label for="idea">Algún detalle <span>(opcional)</span></label>
+        <textarea id="idea" name="idea" rows="2" placeholder="Un crisantemo con sombras, en negro"></textarea>
+        <p class="nota">Tus fotos de referencia las adjuntas después en el chat.</p>
+        <p class="error" role="alert"></p>
       </fieldset>
       <fieldset class="paso">
         <legend tabindex="-1">¿En qué parte del cuerpo?</legend>
-        <div class="zonas" id="zonas"></div>
+        <p class="guia">Toca el cuerpo o elige el nombre.</p>
+        <div class="zona-elige">
+          <div class="mapa" id="mapa" aria-hidden="true"></div>
+          <div class="chips" id="zonas"></div>
+        </div>
         <p class="error" role="alert"></p>
       </fieldset>
       <fieldset class="paso">
@@ -144,26 +159,29 @@
         <p class="error" role="alert"></p>
       </fieldset>
       <fieldset class="paso">
-        <legend tabindex="-1">¿Cómo te llamas?</legend>
-        <label for="nombre">Nombre</label>
-        <input id="nombre" name="nombre" autocomplete="given-name" aria-describedby="err-nombre">
-        <p class="error" id="err-nombre" role="alert"></p>
+        <legend tabindex="-1">¿Cuándo te queda mejor?</legend>
+        <div role="group" aria-labelledby="g-dia"><p class="grupo" id="g-dia">Días</p><div class="tres" id="dias"></div></div>
+        <div role="group" aria-labelledby="g-hora"><p class="grupo" id="g-hora">Horario</p><div class="tres" id="horas"></div></div>
+        <p class="nota">Es tu preferencia. El día y la hora los confirmas con el estudio.</p>
+        <p class="error" role="alert"></p>
       </fieldset>
       <div class="paso final">
-        <h3 tabindex="-1">Tu solicitud está lista</h3>
-        <pre id="resumen"></pre>
-        <p class="nota">WhatsApp se abre con este mensaje ya escrito. Nada se envía hasta que tú lo confirmes allí.</p>
-        <div class="acciones">
-          <a class="boton" id="wa" target="_blank" rel="noopener">Abrir WhatsApp</a>
-          <button type="button" class="enlace" id="copiar">Copiar mensaje</button>
-          <button type="button" class="enlace" id="editar">Cambiar algo</button>
-        </div>
+        <h3 tabindex="-1">Revisa y envía</h3>
+        <div class="boleto" id="boleto"></div>
+        <label for="nombre">Tu nombre</label>
+        <input id="nombre" name="nombre" autocomplete="given-name" enterkeyhint="done" aria-describedby="err-nombre">
+        <p class="error" id="err-nombre" role="alert"></p>
+        <p class="nota">WhatsApp se abre con el mensaje ya escrito. Nada se envía hasta que tú lo confirmes allí.</p>
+        <details><summary>Ver el mensaje</summary><pre id="resumen"></pre><button type="button" class="enlace" id="copiar">Copiar mensaje</button></details>
+      </div>
       </div>
       <div class="acciones" id="nav-form">
-        <button type="submit" class="boton" id="continuar">Continuar</button>
         <button type="button" class="enlace" id="atras">Atrás</button>
+        <button type="submit" class="boton" id="continuar">Continuar</button>
+        <a class="boton" id="wa" target="_blank" rel="noopener">Enviar por WhatsApp</a>
       </div>
     </form>
+    </div>
   </section>
 </main>
 
@@ -179,6 +197,10 @@
   <ul id="ranuras"></ul>
   <a class="boton" id="usar" href="#cita" hidden>Usar en mi cita</a>
 </aside>
+
+<dialog id="hoja" aria-label="Pide tu cita">
+  <div class="hoja-barra"><strong>Pide tu cita</strong><button type="button" id="hoja-cerrar" aria-label="Cerrar. Tus respuestas se guardan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div>
+</dialog>
 
 <dialog id="visor" aria-labelledby="v-nombre">
   <img id="v-img" alt="">

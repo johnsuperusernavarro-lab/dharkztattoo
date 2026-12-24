@@ -48,7 +48,7 @@ function elegir(i) {
   opcion = (i + ops.length) % ops.length;
   const id = ops[opcion].hash.slice(1);
   ops.forEach((a, n) => a.classList.toggle('elegida', n === opcion));
-  fondos.forEach(f => f.classList.toggle('activo', f.dataset.de === id));
+  if ($('inicio').dataset.color !== id) fondos.forEach(f => { f.classList.toggle('antes', f.classList.contains('activo')); f.classList.toggle('activo', f.dataset.de === id); });
   $('inicio').dataset.color = id;
 }
 ops.forEach((a, i) => { a.addEventListener('pointerenter', () => elegir(i)); a.addEventListener('focus', () => elegir(i)); });
@@ -62,12 +62,17 @@ $('laminas').innerHTML = E.map(e => `<img src="img/estilos/${e.archivo}.webp" al
 $('pasos-estilo').innerHTML = E.map(e => `<li><h3>${e.nombre}</h3><p>${e.texto}</p>${boton('e-' + e.archivo)}</li>`).join('');
 const laminas = $$('#laminas img'), pasosE = $$('#pasos-estilo li');
 let estilo = -1;
+const telas = $$('.tela i');
+telas.forEach(t => t.addEventListener('animationend', () => { $('estilos').style.setProperty('--c', E[estilo].color); telas.forEach(x => x.classList.remove('crece')); }));
 function verEstilo(i) {
   if (i === estilo) return;
   laminas.forEach((m, n) => { m.classList.toggle('sale', n === estilo); m.classList.toggle('entra', n === i); });
   pasosE.forEach((p, n) => p.classList.toggle('vista', n === i));
-  estilo = i;
-  $('estilos').style.setProperty('--c', E[i].color); $('estilos').style.setProperty('--l', E[i].letra);
+  const s = $('estilos').style, salta = estilo < 0 || quieto.matches;
+  if (!salta) s.setProperty('--c', E[estilo].color);   // el color nuevo crece como una mancha sobre el anterior
+  estilo = i; s.setProperty('--l', E[i].letra);
+  if (salta) s.setProperty('--c', E[i].color);
+  else telas.forEach(t => { t.style.background = E[i].color; t.classList.remove('crece'); void t.offsetWidth; t.classList.add('crece'); });
   $('rotulo').textContent = E[i].real ? 'Trabajo de DharkzTattoo' : 'Imagen de ejemplo';
   $('cuenta').textContent = `${i + 1} de ${E.length}`;
 }
@@ -124,6 +129,7 @@ function leer() {
   pasosE.forEach((li, i) => { const r = li.getBoundingClientRect(), m = Math.abs(entre(mira, r.top, r.bottom) - mira); if (m < d) { d = m; cerca = i; } });
   verEstilo(cerca);
   $$('.flor[data-mueve]').forEach(f => { const r = f.parentElement.getBoundingClientRect(); if (r.top < vh && r.bottom > 0 && !quieto.matches) f.style.translate = `0 ${(r.top / vh * f.dataset.mueve).toFixed(1)}px`; });
+  const ci = $('cinta').parentElement.getBoundingClientRect(); if (ci.top < vh && ci.bottom > 0 && !quieto.matches) $('cinta').style.transform = `translateX(${(-ci.bottom / vh * 26 + 0).toFixed(2)}%)`;
   const m = caja('modo');
   $$('.modo .flor')[0].style.setProperty('--brota', quieto.matches ? 1 : entre((vh * .8 - m.top) / (vh * .75)));
   if (m.top < vh && m.bottom > 0) { giroScroll = quieto.matches ? 2 : 2 - entre((m.top) / vh, -1, 1) * 7; girar(); $('maniqui').style.setProperty('--sube', quieto.matches ? 1 : entre((vh - m.top) / (vh * .7))); }
@@ -136,85 +142,158 @@ const pide = () => { if (!pedido) { pedido = true; requestAnimationFrame(leer); 
 addEventListener('scroll', pide, { passive: true });
 addEventListener('resize', pide);
 
-/* ---------- Cita ---------- */
-const ZONAS = ['Antebrazo', 'Brazo', 'Hombro', 'Mano', 'Cuello', 'Pecho', 'Costillas', 'Espalda', 'Muslo', 'Pantorrilla', 'Tobillo o pie', 'Aún no lo sé'];
-const TAMANOS = [['Pequeño', 'Hasta 5 cm', 26], ['Mediano', 'De 5 a 12 cm', 48], ['Grande', 'De 12 a 25 cm', 74], ['Pieza completa', 'Cubre la zona', 100]];
-const radio = (n, v, dentro) => `<label class="op"><input type="radio" name="${n}" value="${v}"><span>${dentro}</span></label>`;
-$('zonas').innerHTML = ZONAS.map(z => radio('zona', z, z)).join('');
-$('tamanos').innerHTML = TAMANOS.map(([n, d, t]) => radio('tamano', n, `<i style="--t:${t}%"></i>${n}<small>${d}</small>`)).join('');
+/* ---------- Cita: se responde tocando, avanza sola y solo se escribe el nombre ---------- */
+const TEMAS = ['Flores', 'Animales', 'Calaveras', 'Letras', 'Rostros', 'Símbolos', 'Cubrir un tatuaje', 'Ayúdenme con la idea'];
+const ZONAS = ['Cabeza', 'Cuello', 'Hombro', 'Pecho', 'Costado', 'Abdomen', 'Espalda', 'Brazo', 'Antebrazo', 'Mano', 'Muslo', 'Espinilla', 'Pantorrilla', 'Pie', 'Aún no lo sé'];
+const TAMANOS = [['Pequeño', 'Hasta 5 cm', 'Como tu pulgar', 26], ['Mediano', 'De 5 a 12 cm', 'Como tu palma', 48], ['Grande', 'De 12 a 25 cm', 'Como tu mano abierta', 74], ['Pieza completa', 'Más de 25 cm', 'Cubre toda la zona', 100]];
+const DIAS = ['Entre semana', 'Fin de semana', 'Cualquiera'], HORAS = ['Mañana', 'Tarde', 'Cualquiera'];
+const op = (tipo, n, v, dentro = v) => `<label class="op"><input type="${tipo}" name="${n}" value="${v}"><span>${dentro}</span></label>`;
+$('temas').innerHTML = TEMAS.map(t => op('checkbox', 'temas', t)).join('');
+$('zonas').innerHTML = ZONAS.map(z => op('radio', 'zona', z)).join('');
+$('tamanos').innerHTML = TAMANOS.map(([n, d, c, t]) => op('radio', 'tamano', n, `<i style="--t:${t}%"></i><b>${n}</b><small>${c}</small><small>${d}</small>`)).join('');
+$('dias').innerHTML = DIAS.map(d => op('radio', 'dia', d)).join('');
+$('horas').innerHTML = HORAS.map(d => op('radio', 'hora', d)).join('');
 
-const LS = 'dharkz-cita-2';
-const vacio = { paso: 0, idea: '', zona: '', tamano: '', nombre: '' };
-let S = { ...vacio };
+const LS = 'dharkz-cita-3';
+let S = { paso: 0, temas: [], idea: '', zona: '', tamano: '', dia: '', hora: '', nombre: '' };
 try { S = { ...S, ...JSON.parse(sessionStorage.getItem(LS)) }; } catch {}
 const form = $('form'), pasos = $$('.paso', form), pestanas = $$('#pasos li');
 const FALTA = [
-  () => !S.idea.trim() && !P.length && 'Escribe tu idea, aunque sea en pocas palabras.',
+  () => !S.temas.length && !S.idea.trim() && !P.length && 'Toca al menos una opción. Si no tienes clara la idea, elige «Ayúdenme con la idea».',
   () => !S.zona && 'Elige una zona, o «Aún no lo sé».',
   () => !S.tamano && 'Elige un tamaño aproximado.',
-  () => !S.nombre.trim() && 'Escribe tu nombre para saber quién nos habla.'
+  () => !(S.dia && S.hora) && 'Elige días y horario. «Cualquiera» también vale.'
+];
+const cuando = () => S.dia === 'Cualquiera' && S.hora === 'Cualquiera' ? 'Cualquier día y hora'
+  : `${S.dia === 'Cualquiera' ? 'Cualquier día' : S.dia}, ${{ 'Mañana': 'en la mañana', 'Tarde': 'en la tarde', 'Cualquiera': 'a cualquier hora' }[S.hora]}`;
+const ideas = () => [...P.map(k => ITEMS[k].nombre), ...S.temas];
+const RESPUESTA = [
+  () => { const l = ideas(); return l.length ? l[0] + (l.length > 1 ? ` +${l.length - 1}` : '') : S.idea.trim(); },
+  () => S.zona, () => S.tamano, () => S.dia && S.hora ? (S.dia === 'Cualquiera' ? 'Cualquier día' : S.dia) : ''
 ];
 function mensaje() {
-  const t = TAMANOS.find(x => x[0] === S.tamano);
-  return [`Hola, soy ${S.nombre.trim()}. Quiero pedir una cita.`, '',
-    S.idea.trim() && `Idea: ${S.idea.trim()}`, P.length && `Referencias: ${P.map(k => ITEMS[k].nombre + (ITEMS[k].tipo === 'estilo' ? ' (estilo)' : ' (trabajo del estudio)')).join(', ')}`,
-    `Zona: ${S.zona}`, t && `Tamaño: ${t[0]} (${t[1].toLowerCase()})`].filter(l => l || l === '').filter((l, i) => l !== '' || i === 1).join('\n');
+  const t = TAMANOS.find(x => x[0] === S.tamano), n = S.nombre.trim();
+  return [`Hola${n ? `, soy ${n}` : ''}. Quiero pedir una cita.`, '',
+    S.temas.length && `Idea: ${S.temas.join(', ')}`, S.idea.trim() && `Detalle: ${S.idea.trim()}`,
+    P.length && `Referencias: ${P.map(k => ITEMS[k].nombre + (ITEMS[k].tipo === 'estilo' ? ' (estilo)' : ' (trabajo del estudio)')).join(', ')}`,
+    `Zona: ${S.zona}`, t && `Tamaño: ${t[0]} (${t[1].toLowerCase()})`, `Prefiero: ${cuando()}`].filter((l, i) => l || i === 1).join('\n');
 }
+/* El cuerpo es el mismo mapa del Modo Tatuarse. Si no carga, quedan los botones con los nombres. */
+let mapa = null;
+const zonaDe = z => { const b = z.replace(/-(izq|der|baja)$/, ''); return ZONAS.find(n => n.toLowerCase() === b) || ''; };
+const figura = v => `<svg viewBox="-49 -2 98 178">${Object.entries(mapa[v]).map(([z, p]) => `<path data-zona="${zonaDe(z)}" d="${p.d}"${zonaDe(z) === S.zona ? ' class="si"' : ''}/>`).join('')}</svg>`;
+function pintarMapa() { if (mapa) $('mapa').innerHTML = ['frente', 'espalda'].map(v => `<div>${figura(v)}<span>${v === 'frente' ? 'De frente' : 'De espaldas'}</span></div>`).join(''); }
+let pidiendo = false;
+function traerMapa() {
+  if (pidiendo) return; pidiendo = true;
+  fetch('modo/cuerpos/mapa.json').then(r => { if (!r.ok) throw 0; return r.json(); }).then(m => { mapa = m; pintarMapa(); if (S.paso === 4) pintarBoleto(); }).catch(() => {});
+}
+new IntersectionObserver((e, o) => { if (e[0].isIntersecting) { o.disconnect(); traerMapa(); } }, { rootMargin: '80% 0px' }).observe($('cita'));
+
+const limpio = t => t.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+function pintarBoleto() {
+  const t = TAMANOS.find(x => x[0] === S.tamano), atras = mapa && !Object.keys(mapa.frente).some(z => zonaDe(z) === S.zona);
+  const filas = [['Idea', [...ideas(), S.idea.trim()].filter(Boolean).join(', ')], ['Zona', S.zona], ['Tamaño', `${t[0]}, ${t[1].toLowerCase()}`], ['Cuándo', cuando()]];
+  $('boleto').innerHTML = `<div class="b-fig">${mapa ? figura(atras && S.zona !== 'Aún no lo sé' ? 'espalda' : 'frente') : ''}</div><dl>${filas.map(([a, b]) => `<div><dt>${a}</dt><dd>${limpio(b)}</dd></div>`).join('')}</dl><i class="b-flor"></i>`;
+}
+let antes = S.paso;
 function pintar(foco) {
   const primero = FALTA.findIndex(f => f());
   if (primero >= 0) S.paso = Math.min(S.paso, primero);
+  form.style.setProperty('--va', S.paso < antes ? -1 : 1); antes = S.paso;
   pasos.forEach((p, i) => p.classList.toggle('vista', i === S.paso));
   pestanas.forEach((li, i) => {
-    li.classList.toggle('actual', i === S.paso); li.classList.toggle('hecho', !FALTA[i]());
     const b = li.firstElementChild;
+    li.classList.toggle('actual', i === S.paso); li.classList.toggle('hecho', !FALTA[i]());
+    b.lastElementChild.textContent = RESPUESTA[i]() || '';
     b.disabled = primero >= 0 && i > primero;
     i === S.paso ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current');
   });
   $('idea').value = S.idea; $('nombre').value = S.nombre;
   $$('input[type=radio]', form).forEach(r => { r.checked = S[r.name] === r.value; });
+  $$('#temas input').forEach(c => { c.checked = S.temas.includes(c.value); });
+  $$('#mapa path').forEach(p => p.classList.toggle('si', !!S.zona && p.dataset.zona === S.zona));
   $('refs').hidden = !P.length;
   $('refs-lista').innerHTML = P.map(k => `<li><img src="${ITEMS[k].mini}" alt="">${ITEMS[k].nombre}<button type="button" class="quitar" data-k="${k}" aria-label="Quitar ${ITEMS[k].nombre}">×</button></li>`).join('');
-  $('nav-form').hidden = S.paso === 4; $('atras').hidden = S.paso === 0;
-  $('continuar').textContent = S.paso === 3 ? 'Preparar mi solicitud' : 'Continuar';
-  if (S.paso === 4) {
-    $('resumen').textContent = mensaje();
-    $('wa').href = `https://wa.me/${D.whatsapp}?text=${encodeURIComponent(mensaje())}`;
-  }
+  $('atras').hidden = S.paso === 0; $('continuar').hidden = S.paso === 4; $('wa').hidden = S.paso !== 4;
+  $('empezar').textContent = S.paso === 4 ? 'Revisar y enviar' : S.paso || !FALTA[0]() ? 'Seguir con mi cita' : 'Empezar';
+  if (S.paso === 4) { pintarBoleto(); armar(); }
   guardar();
-  if (foco) pasos[S.paso].querySelector('legend,h3').focus({ preventScroll: true });
-  if (foco && form.getBoundingClientRect().top < 0) form.scrollIntoView({ block: 'start' });
+  if (foco) {
+    $('cuerpo').scrollTop = 0;
+    pasos[S.paso].querySelector('legend,h3').focus({ preventScroll: true });
+    if (!$('hoja').open && form.getBoundingClientRect().top < 0) form.scrollIntoView({ block: 'start' });
+  }
 }
+const armar = () => { $('resumen').textContent = mensaje(); $('wa').href = `https://wa.me/${D.whatsapp}?text=${encodeURIComponent(mensaje())}`; };
 function guardar() { try { sessionStorage.setItem(LS, JSON.stringify(S)); } catch {} }
 form.addEventListener('input', e => {
-  if (!(e.target.name in S)) return;
-  S[e.target.name] = e.target.value;
-  pasos[S.paso].querySelector('.error').textContent = '';
-  e.target.removeAttribute('aria-invalid');
-  pestanas[S.paso].classList.toggle('hecho', !FALTA[S.paso]());
+  const c = e.target;
+  if (c.name === 'temas') S.temas = $$('#temas input').filter(x => x.checked).map(x => x.value);
+  else if (c.name in S) S[c.name] = c.value; else return;
+  if (S.paso === 4) armar();
+  pasos[S.paso].querySelector('.error').textContent = ''; c.removeAttribute('aria-invalid');
+  if (S.paso < 4) { pestanas[S.paso].classList.toggle('hecho', !FALTA[S.paso]()); pestanas[S.paso].querySelector('b').textContent = RESPUESTA[S.paso]() || ''; }
+  if (c.name === 'zona') $$('#mapa path').forEach(p => p.classList.toggle('si', p.dataset.zona === S.zona));
   guardar();
 });
+/* Al tocar una respuesta única se ve marcada y pasa a la siguiente. Con teclado no: ahí se usa Continuar. */
+let salto;
+function seguir() {
+  clearTimeout(salto); try { navigator.vibrate?.(12); } catch {}
+  const de = S.paso; salto = setTimeout(() => { if (S.paso === de && !FALTA[de]()) { S.paso++; pintar(true); } }, 480);
+}
+form.addEventListener('click', e => {
+  if (e.target.type === 'radio' && e.detail > 0) seguir();
+  const z = e.target.dataset?.zona;
+  if (z && e.target.closest('#mapa')) { const r = $$('#zonas input').find(x => x.value === z); r.checked = true; r.dispatchEvent(new Event('input', { bubbles: true })); seguir(); }
+});
 form.addEventListener('submit', e => {
-  e.preventDefault();
-  if (S.paso > 3) return;
+  e.preventDefault(); clearTimeout(salto);
+  if (S.paso > 3) { $('wa').click(); return; }
   const falta = FALTA[S.paso]();
   if (falta) {
-    const c = pasos[S.paso].querySelector('textarea,input');
-    pasos[S.paso].querySelector('.error').textContent = falta;
-    c.setAttribute('aria-invalid', 'true'); c.focus();
+    const er = pasos[S.paso].querySelector('.error'); er.textContent = falta;
+    er.scrollIntoView({ block: 'nearest' }); pasos[S.paso].querySelector('input:not([type=hidden])').focus({ preventScroll: true });
     return;
   }
   S.paso++; pintar(true);
 });
-$('atras').addEventListener('click', () => { S.paso--; pintar(true); });
-$('editar').addEventListener('click', () => { S.paso = 0; pintar(true); });
-$('refs-lista').addEventListener('click', e => { const k = e.target.dataset.k; if (k) { alternar(k); $('idea').focus(); } });
-pestanas.forEach((li, i) => li.firstElementChild.addEventListener('click', () => { S.paso = i; pintar(true); }));
+$('wa').addEventListener('click', e => {
+  if (S.nombre.trim()) return;
+  e.preventDefault(); $('err-nombre').textContent = 'Escribe tu nombre para que el estudio sepa quién eres.';
+  $('nombre').setAttribute('aria-invalid', 'true'); $('nombre').focus();
+});
+$('atras').addEventListener('click', () => { clearTimeout(salto); S.paso--; pintar(true); });
+$('refs-lista').addEventListener('click', e => { const k = e.target.dataset.k; if (k) { alternar(k); pasos[0].querySelector('legend').focus({ preventScroll: true }); } });
+pestanas.forEach((li, i) => li.firstElementChild.addEventListener('click', () => { clearTimeout(salto); S.paso = i; pintar(true); }));
 $('copiar').addEventListener('click', async e => {
   const b = e.currentTarget;
   try { await navigator.clipboard.writeText(mensaje()); b.textContent = 'Mensaje copiado'; }
   catch { getSelection().selectAllChildren($('resumen')); b.textContent = 'Texto seleccionado, cópialo'; }
   setTimeout(() => { b.textContent = 'Copiar mensaje'; }, 2500);
 });
+
+/* En el teléfono la cita se abre a pantalla completa y, al cerrarla, sigues donde estabas */
+const chico = matchMedia('(max-width:820px)'), hoja = $('hoja');
+function colocar() { if (chico.matches) hoja.append(form); else { if (hoja.open) hoja.close(); $('cita-aqui').append(form); } }
+chico.addEventListener('change', colocar); colocar();
+function abrirCita() {
+  traerMapa(); if (hoja.open) return;
+  hoja.showModal(); pintar(true); document.documentElement.classList.add('con-hoja');
+  try { history.pushState({ cita: 1 }, ''); } catch {}
+}
+hoja.addEventListener('close', () => { clearTimeout(salto); document.documentElement.classList.remove('con-hoja'); if (history.state?.cita) history.back(); });
+addEventListener('popstate', () => { if (hoja.open) hoja.close(); });
+$('hoja-cerrar').addEventListener('click', () => hoja.close());
+$('empezar').addEventListener('click', abrirCita);
+document.addEventListener('click', e => { if (chico.matches && e.target.closest('a[href="#cita"]:not(.saltar)')) { e.preventDefault(); abrirCita(); } });
+
+/* ---------- Motion: cada cosa se anima una vez, al entrar en pantalla ---------- */
+$('cinta').innerHTML = [0, 1, 2].map(() => E.map(e => `<span>${e.nombre}</span>`).join('')).join('');
+$$('main h2').forEach(t => { t.innerHTML = t.textContent.trim().split(/\s+/).map((p, i) => `<span class="pal"><i style="--n:${i}">${p}</i></span>`).join(' '); });
+const mira = new IntersectionObserver(l => l.forEach(e => { if (e.isIntersecting) { e.target.classList.add('vivo'); mira.unobserve(e.target); } }), { threshold: .15 });
+$$('main h2, #muro li, .cita-aqui, .firma').forEach(e => mira.observe(e));
 
 elegir(0); pintarPlancha(); pintar(); leer();
 if (location.hash.length > 1) { const h = document.getElementById(location.hash.slice(1)); h && requestAnimationFrame(() => h.scrollIntoView({ behavior: 'instant' })); }
