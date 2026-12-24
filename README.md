@@ -18,7 +18,7 @@ Cuatro preguntas que se responden tocando y avanzan solas; lo único que se escr
 
 ## Estética
 
-Neón plano con un acento por pantalla, letras recortadas y todo en ángulo, inspirado en los menús de Persona 5 y el color de Cyberpunk: Edgerunners (no usa material de esas obras). Los colores están en `estilos.css`, bloque «Neón», y los de cada estilo en `datos.js`. `recorta()` arma las letras y `corta()` la transición entre secciones; los saltos cortos usan scroll normal. Las fotos de la galería conservan su color real.
+Neón plano con un acento por pantalla, letras recortadas y todo en ángulo, inspirado en los menús de Persona 5 y el color de Cyberpunk: Edgerunners (no usa material de esas obras). Los colores están en `estilos.css`, bloque «Neón», y los de cada estilo en `datos.js`. `recorta()` arma las letras y `corta()` la transición entre secciones; los saltos cortos usan scroll normal. Las fotos de la galería conservan su color real. Bajo la imagen de cada estilo hay un selector que salta directo a cualquiera de ellos, y la plancha solo aparece cuando hay algo guardado.
 
 ## Motion
 

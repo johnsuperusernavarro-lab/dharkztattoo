@@ -30,7 +30,7 @@ function pintarPlancha(nueva) {
   $('ranuras').innerHTML = [0, 1, 2].map(i => { const k = P[i], x = ITEMS[k];
     return x ? `<li class="${k === nueva ? 'llena' : ''}" style="border:0"><button type="button" data-guarda="${k}" aria-label="Quitar ${x.nombre} de la plancha"><img src="${x.mini}" alt=""></button></li>` : '<li></li>'; }).join('');
   $('plancha-texto').textContent = P.length ? `Mi plancha: ${P.length} de 3` : 'Guarda lo que te guste';
-  $('plancha').classList.toggle('con', !!P.length);
+  $('plancha').classList.toggle('con', !!P.length); $('plancha').classList.toggle('vacia', !P.length);
   $('usar').hidden = !P.length;
   $$('.guardar').forEach(b => {
     const si = P.includes(b.dataset.guarda), n = ITEMS[b.dataset.guarda]?.nombre;
@@ -97,6 +97,15 @@ addEventListener('pointercancel', () => { x0 = null; });
 $('laminas').innerHTML = E.map(e => `<img src="img/estilos/${e.archivo}.webp" alt="" loading="lazy">`).join('');
 $('pasos-estilo').innerHTML = E.map(e => `<li><h3>${e.nombre}</h3><p>${e.texto}</p>${boton('e-' + e.archivo)}</li>`).join('');
 $$('#pasos-estilo h3').forEach((h, i) => recorta(h, i * 3 + 1));
+/* Selector: como elegir personaje, salta directo a un estilo sin pasar por los demás */
+$('selector').innerHTML = E.map((e, i) => `<li><button type="button" data-ir="${i}" aria-label="${e.nombre}"><img src="img/estilos/${e.archivo}-mini.webp" alt="" loading="lazy"></button></li>`).join('');
+const fichas = $$('#selector button');
+$('selector').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const r = pasosE[b.dataset.ir].getBoundingClientRect();
+  const arriba = innerWidth <= 820 ? $$('.vitrina')[0].offsetHeight : (innerHeight - r.height) / 2;
+  scrollTo({ top: r.top + scrollY - arriba, behavior: 'instant' });
+});
 const laminas = $$('#laminas img'), pasosE = $$('#pasos-estilo li');
 let estilo = -1;
 const telas = $$('.tela i');
@@ -111,7 +120,7 @@ function verEstilo(i) {
   if (salta) s.setProperty('--c', E[i].color);
   else telas.forEach(t => { t.style.background = E[i].color; t.classList.remove('crece'); void t.offsetWidth; t.classList.add('crece'); });
   $('rotulo').textContent = E[i].real ? 'Trabajo de DharkzTattoo' : 'Imagen de ejemplo';
-  $('cuenta').textContent = `${i + 1} de ${E.length}`;
+  fichas.forEach((f, n) => n === i ? f.setAttribute('aria-current', 'true') : f.removeAttribute('aria-current'));
 }
 
 /* ---------- Trabajos ---------- */
