@@ -4,11 +4,21 @@ window.DATOS = {
   // Vacío: WhatsApp deja elegir el contacto al enviar.
   whatsapp: "",
 
-  // Dirección de MODO TATUARSE. Vacía: la pantalla avisa que está en construcción.
+  // Dirección de MODO TATUARSE. Vacía: la sección avisa que está en construcción.
   modoTatuarse: "",
 
-  // Vídeo de fondo opcional para cada opción del menú (mp4 corto y sin sonido).
-  videos: { trabajos: "", artista: "", modo: "", cita: "" },
+  // Estilos. "real: true" = tatuaje del estudio. Los demás se rotulan "Imagen de ejemplo".
+  // Imagen: img/estilos/<archivo>.webp (vertical 3:4) y <archivo>-mini.webp (160 x 160).
+  estilos: [
+    { archivo: "neotradicional", nombre: "Neotradicional", texto: "Contornos de distinto grosor, sombras suaves y color profundo. Para piezas con carácter que se leen de lejos." },
+    { archivo: "blackwork", nombre: "Blackwork", texto: "Solo tinta negra, en masas sólidas. El dibujo lo termina la piel que queda libre." },
+    { archivo: "linea-fina", nombre: "Línea fina", real: true, texto: "Trazo delgado y poca sombra. Funciona muy bien en piezas pequeñas y tatuajes a juego." },
+    { archivo: "realismo", nombre: "Realismo", texto: "Degradados de gris sin contorno, a partir de una foto. Pide tamaño para conservar el detalle." },
+    { archivo: "japones", nombre: "Japonés", texto: "Peces koi, olas y crisantemos que siguen la forma del cuerpo. Pensado para piezas grandes." },
+    { archivo: "lettering", nombre: "Lettering", real: true, texto: "Frases, nombres y fechas con letra dibujada a mano. Cada palabra se acomoda a la zona." },
+    { archivo: "geometrico", nombre: "Geométrico", texto: "Simetría, línea precisa y sombra hecha punto a punto. Mandalas y patrones." },
+    { archivo: "ilustrativo", nombre: "Ilustrativo", real: true, texto: "Flores, animales y personajes que conservan el aspecto de un dibujo a tinta." }
+  ],
 
   // Galería. "archivo" es el nombre en img/ (archivo.webp y archivo-mini.webp).
   trabajos: [

@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <title>DharkzTattoo</title>
-<meta name="claude:search" content="Sitio web de un estudio de tatuajes que se recorre como el menú de un videojuego. Permite elegir trabajos en una pantalla de selección, comparar un stencil con el tatuaje terminado y preparar una solicitud de cita en cuatro pasos. Fondo negro, ilustración botánica blanca, letra gótica y acento violeta.">
+<meta name="claude:search" content="Sitio web de un estudio de tatuajes que se recorre haciendo scroll, con elementos de videojuego. Al bajar, un dibujo se convierte en tatuaje, se exploran ocho estilos, se guardan hasta tres diseños en una plancha y se prepara la cita en cuatro pasos. Fondo negro, ilustración botánica, letra gótica y acento violeta.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="Tatuajes de DharkzTattoo: neotradicional, línea y sombra, lettering, blackwork y línea fina. Mira los trabajos y pide tu cita.">
+<meta name="description" content="Tatuajes de DharkzTattoo. Explora estilos, guarda lo que te guste y pide tu cita.">
 <meta name="theme-color" content="#000000">
 <meta property="og:title" content="DharkzTattoo">
-<meta property="og:description" content="Mira los trabajos y pide tu cita.">
+<meta property="og:description" content="Explora estilos, guarda lo que te guste y pide tu cita.">
 <meta property="og:image" content="img/compartir.jpg">
 <link rel="icon" href="img/icono.png">
 <link rel="preload" href="fuentes/grenze-gotisch-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
@@ -16,77 +16,88 @@
 <script>document.documentElement.classList.add('js')</script>
 </head>
 <body>
+<a class="saltar" href="#cita">Ir a pedir cita</a>
 
 <header class="barra" id="barra">
-  <a class="volver" href="#menu">Menú</a>
-  <a class="marca" href="#menu">DharkzTattoo</a>
+  <a class="marca" href="#inicio">DharkzTattoo</a>
+  <nav aria-label="Secciones">
+    <a href="#estilos">Estilos</a><a href="#trabajos">Trabajos</a><a href="#modo">Modo Tatuarse</a>
+  </nav>
   <a class="boton" href="#cita">Pide tu cita</a>
 </header>
 
+<div class="tinta" id="tinta" aria-hidden="true"><i></i><b></b></div>
+
 <main>
-  <section class="pantalla menu" id="menu" aria-labelledby="t-menu">
+  <section class="inicio" id="inicio" aria-labelledby="t-inicio">
     <div class="fondos" id="fondos" aria-hidden="true">
       <div class="fondo activo" data-de="trabajos"><img src="img/calavera.webp" alt=""></div>
-      <div class="fondo" data-de="artista"><img src="img/proceso.webp" alt=""></div>
+      <div class="fondo" data-de="estilos"><img src="img/estilos/neotradicional.webp" alt=""></div>
       <div class="fondo fondo-flor" data-de="modo"></div>
       <div class="fondo" data-de="cita"><img src="img/lettering.webp" alt=""></div>
     </div>
     <div class="flor" aria-hidden="true"></div>
-    <div class="menu-texto">
-      <h1 id="t-menu" tabindex="-1">DharkzTattoo</h1>
+    <div class="inicio-texto">
+      <h1 id="t-inicio">DharkzTattoo</h1>
       <nav aria-label="Principal">
         <ul class="opciones" id="opciones">
-          <li><a href="#trabajos" data-pista="Elige una pieza y mírala de cerca">Trabajos</a></li>
-          <li><a href="#artista" data-pista="Del dibujo a la piel">El artista</a></li>
-          <li><a href="#modo" data-pista="Tu cuerpo. Tu estilo. Tu próximo tatuaje.">Modo Tatuarse</a></li>
-          <li><a href="#cita" data-pista="Cuatro pasos y se envía por WhatsApp">Pide tu cita</a></li>
+          <li><a href="#trabajos">Trabajos</a></li>
+          <li><a href="#estilos">Estilos</a></li>
+          <li><a href="#modo">Modo Tatuarse</a></li>
+          <li><a href="#cita">Pide tu cita</a></li>
         </ul>
       </nav>
-      <p class="pista" id="pista">Elige una pieza y mírala de cerca</p>
+      <a class="baja" href="#proceso"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v17M5 13l7 7 7-7"/></svg>Baja y mira cómo se tatúa</a>
     </div>
   </section>
 
-  <section class="pantalla trabajos" id="trabajos" aria-labelledby="t-trabajos">
-    <h2 id="t-trabajos" tabindex="-1">Trabajos</h2>
-    <div class="ficha" aria-live="polite">
-      <h3 id="f-nombre"></h3>
-      <dl>
-        <div><dt>Estilo</dt><dd id="f-estilo"></dd></div>
-        <div id="f-fila-zona"><dt>Zona</dt><dd id="f-zona"></dd></div>
-      </dl>
-      <button class="boton" id="f-quiero" type="button">Quiero algo así</button>
-    </div>
-    <div class="visor" id="visor" tabindex="0" role="group" aria-label="Piezas. Usa las flechas para cambiar"></div>
-    <div class="tira-caja">
-      <button class="flecha" id="ant" type="button" aria-label="Pieza anterior"><svg viewBox="0 0 24 24"><path d="M15 4 7 12l8 8"/></svg></button>
-      <div class="tira" id="tira"></div>
-      <button class="flecha" id="sig" type="button" aria-label="Pieza siguiente"><svg viewBox="0 0 24 24"><path d="m9 4 8 8-8 8"/></svg></button>
-    </div>
-  </section>
-
-  <section class="pantalla artista" id="artista" aria-labelledby="t-artista">
-    <div class="artista-texto">
-      <h2 id="t-artista" tabindex="-1">De la línea a la piel</h2>
-      <p>Todo tatuaje empieza en un dibujo. Las flores que crecen por este sitio también son del artista.</p>
-      <p>Desliza sobre la imagen para pasar del stencil al tatuaje.</p>
-      <a class="boton" href="#trabajos">Ver trabajos</a>
-    </div>
-    <figure>
-      <div class="comparar" id="comparar">
-        <img src="img/mariposas.webp" width="500" height="950" alt="Tatuaje de mariposas y flores en un antebrazo">
+  <section class="proceso" id="proceso" aria-labelledby="t-proceso">
+    <div class="fijo">
+      <h2 id="t-proceso">De la línea a la piel</h2>
+      <ul class="frases" id="frases">
+        <li>Primero el dibujo.</li>
+        <li>Después la aguja, línea por línea.</li>
+        <li>Y ya es parte de ti.</li>
+      </ul>
+      <div class="lienzo" id="lienzo">
+        <img class="capa-piel" src="img/mariposas.webp" width="500" height="950" alt="Tatuaje de mariposas y flores en un antebrazo">
         <div class="papel"><img src="img/stencil.webp" width="1000" height="1900" alt=""></div>
-        <span class="corte" aria-hidden="true"></span>
-        <input type="range" id="rango" min="0" max="100" value="52" aria-label="Pasar del stencil al tatuaje">
+        <svg class="aguja" viewBox="0 0 220 60" aria-hidden="true">
+          <path d="M0 30 40 28.8v2.4z" fill="#e8e5ee"/><path d="M36 27 62 20v20L36 33z" fill="#a894ff"/>
+          <path d="M62 17q34 6 62-2v30q-28-8-62-2z" fill="#6a47f2"/><path d="M74 20v20M84 20.500v19M94 20.500v19M104 19.500v21" stroke="#2a1a78" stroke-width="3"/>
+          <rect x="124" y="12" width="78" height="36" rx="5" fill="#d9d5e0"/><rect x="124" y="12" width="78" height="11" rx="5" fill="#fff"/><path d="M134 12v36M192 12v36" stroke="#8d8796" stroke-width="2"/>
+          <rect x="202" y="21" width="14" height="18" rx="3" fill="#4a4553"/>
+        </svg>
       </div>
-      <figcaption>Stencil recreado a partir del tatuaje</figcaption>
-    </figure>
-    <div class="flor" aria-hidden="true"></div>
+    </div>
   </section>
 
-  <section class="pantalla modo" id="modo" aria-labelledby="t-modo">
+  <section class="estilos" id="estilos" aria-labelledby="t-estilos">
+    <div class="intro">
+      <h2 id="t-estilos">Encuentra tu estilo</h2>
+      <p>Guarda hasta tres en tu plancha. Después los usas para pedir tu cita.</p>
+    </div>
+    <div class="recorrido">
+      <div class="vitrina">
+        <div class="laminas" id="laminas" aria-hidden="true"></div>
+        <p class="rotulo"><span id="rotulo"></span><span id="cuenta"></span></p>
+      </div>
+      <ol class="pasos-estilo" id="pasos-estilo"></ol>
+    </div>
+  </section>
+
+  <section class="trabajos" id="trabajos" aria-labelledby="t-trabajos">
+    <div class="intro">
+      <h2 id="t-trabajos">Hechos en el estudio</h2>
+      <p>Tatuajes reales de DharkzTattoo. Toca uno para verlo de cerca.</p>
+    </div>
+    <ul class="muro" id="muro"></ul>
+  </section>
+
+  <section class="modo" id="modo" aria-labelledby="t-modo">
     <div class="flor" aria-hidden="true"></div>
     <div class="modo-texto">
-      <h2 id="t-modo" tabindex="-1">Modo Tatuarse</h2>
+      <h2 id="t-modo">Modo Tatuarse</h2>
       <p class="lema">Tu cuerpo. Tu estilo. Tu próximo tatuaje.</p>
       <p>Elige un modelo, ajusta su complexión y su tono de piel, y prueba diseños del estudio o tus propias referencias en 3D.</p>
       <div id="modo-listo" hidden><a class="boton" id="modo-ir" target="_blank" rel="noopener">Diseña tu próximo tatuaje</a></div>
@@ -97,8 +108,8 @@
     </div>
   </section>
 
-  <section class="pantalla cita" id="cita" aria-labelledby="t-cita">
-    <h2 id="t-cita" tabindex="-1">Pide tu cita</h2>
+  <section class="cita" id="cita" aria-labelledby="t-cita">
+    <h2 id="t-cita">Pide tu cita</h2>
     <form id="form" novalidate>
       <ol class="pasos" id="pasos">
         <li><button type="button">Idea</button></li>
@@ -106,39 +117,30 @@
         <li><button type="button">Tamaño</button></li>
         <li><button type="button">Tú</button></li>
       </ol>
-
       <fieldset class="paso">
         <legend tabindex="-1">¿Qué te quieres tatuar?</legend>
-        <div class="referencia" id="ref" hidden>
-          <img id="ref-img" alt="" width="64" height="64">
-          <p>Referencia: <strong id="ref-nombre"></strong></p>
-          <button type="button" class="enlace" id="ref-quitar">Quitar</button>
-        </div>
+        <div class="refs" id="refs" hidden><p>De tu plancha</p><ul id="refs-lista"></ul></div>
         <label for="idea">Cuéntalo con tus palabras</label>
-        <textarea id="idea" name="idea" rows="5" aria-describedby="err-idea" placeholder="Un crisantemo con sombras, en negro"></textarea>
+        <textarea id="idea" name="idea" rows="4" aria-describedby="err-idea" placeholder="Un crisantemo con sombras, en negro"></textarea>
         <p class="nota">Si tienes fotos de referencia, las adjuntas después en el chat.</p>
         <p class="error" id="err-idea" role="alert"></p>
       </fieldset>
-
       <fieldset class="paso">
         <legend tabindex="-1">¿En qué parte del cuerpo?</legend>
         <div class="zonas" id="zonas"></div>
         <p class="error" role="alert"></p>
       </fieldset>
-
       <fieldset class="paso">
         <legend tabindex="-1">¿De qué tamaño?</legend>
         <div class="tamanos" id="tamanos"></div>
         <p class="error" role="alert"></p>
       </fieldset>
-
       <fieldset class="paso">
         <legend tabindex="-1">¿Cómo te llamas?</legend>
         <label for="nombre">Nombre</label>
         <input id="nombre" name="nombre" autocomplete="given-name" aria-describedby="err-nombre">
         <p class="error" id="err-nombre" role="alert"></p>
       </fieldset>
-
       <div class="paso final">
         <h3 tabindex="-1">Tu solicitud está lista</h3>
         <pre id="resumen"></pre>
@@ -149,18 +151,38 @@
           <button type="button" class="enlace" id="editar">Cambiar algo</button>
         </div>
       </div>
-
       <div class="acciones" id="nav-form">
         <button type="submit" class="boton" id="continuar">Continuar</button>
         <button type="button" class="enlace" id="atras">Atrás</button>
       </div>
     </form>
-    <div class="flor" aria-hidden="true"></div>
   </section>
 </main>
 
-<div class="barrido" id="barrido" aria-hidden="true"><i></i><i></i></div>
-<noscript><style>.menu-texto{position:relative}</style></noscript>
+<footer>
+  <div class="flor" aria-hidden="true"></div>
+  <p class="firma">DharkzTattoo</p>
+  <p>La ilustración botánica es obra del artista. Las imágenes marcadas como ejemplo muestran un estilo y no son trabajos del estudio.</p>
+  <a href="#inicio">Volver arriba</a>
+</footer>
+
+<aside class="plancha" id="plancha" aria-label="Mi plancha">
+  <p id="plancha-texto" aria-live="polite">Guarda lo que te guste</p>
+  <ul id="ranuras"></ul>
+  <a class="boton" id="usar" href="#cita" hidden>Usar en mi cita</a>
+</aside>
+
+<dialog id="visor" aria-labelledby="v-nombre">
+  <img id="v-img" alt="">
+  <div class="v-pie">
+    <div><h3 id="v-nombre"></h3><p id="v-datos"></p></div>
+    <button type="button" class="guardar" id="v-guardar"><span></span></button>
+    <button type="button" class="enlace" id="v-ant">Anterior</button>
+    <button type="button" class="enlace" id="v-sig">Siguiente</button>
+    <button type="button" class="enlace" id="v-cerrar">Cerrar</button>
+  </div>
+</dialog>
+
 <script src="datos.js"></script>
 <script src="sitio.js"></script>
 </body>
