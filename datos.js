@@ -5,7 +5,7 @@ window.DATOS = {
   whatsapp: "",
 
   // Dirección de MODO TATUARSE. Vacía: la sección avisa que está en construcción.
-  modoTatuarse: "",
+  modoTatuarse: "modo/",
 
   // Estilos. "real: true" = tatuaje del estudio. Los demás se rotulan "Imagen de ejemplo".
   // "color" es el fondo de ese estilo y "letra" el color del texto encima (#fff o #000).

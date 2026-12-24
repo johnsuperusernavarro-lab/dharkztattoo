@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Modo Tatuarse</title>
+<meta name="claude:search" content="Probador de tatuajes en 3D. Se elige un diseño o se sube uno propio, se coloca sobre un cuerpo humano que se puede girar, y se ajusta el lugar, el tamaño y el giro. Se cambia la complexión y el tono de piel, y al final se genera una ficha para pedir cita. Aspecto oscuro, parecido a un editor de personajes de videojuego.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Tu cuerpo. Tu estilo. Tu próximo tatuaje. Prueba diseños en 3D antes de tatuarte.">
+<meta name="theme-color" content="#17151b">
+<link rel="icon" href="../img/icono.png">
+<link rel="preload" href="../fuentes/grenze-gotisch-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="modo.css">
+</head>
+<body>
+<header>
+  <a class="volver" href="../index.html#modo" aria-label="Volver a DharkzTattoo"><svg viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8"/></svg></a>
+  <h1>Modo Tatuarse</h1>
+  <button type="button" class="ico" id="deshacer" aria-label="Deshacer" disabled><svg viewBox="0 0 24 24"><path d="M8 5L3 10l5 5M3 10h11a6 6 0 010 12h-3"/></svg></button>
+  <button type="button" class="ico" id="rehacer" aria-label="Rehacer" disabled><svg viewBox="0 0 24 24"><path d="M16 5l5 5-5 5M21 10H10a6 6 0 000 12h3"/></svg></button>
+  <button type="button" class="boton" id="revisar" disabled>Listo</button>
+</header>
+
+<main>
+  <section class="escena" id="escena" aria-label="Modelo 3D">
+    <div class="flor" aria-hidden="true"></div>
+    <div class="lona"><canvas id="lienzo" aria-label="Cuerpo en 3D. Arrastra para girarlo, toca una parte para elegirla."></canvas></div>
+    <div id="plano" hidden></div>
+    <button type="button" id="asa" hidden aria-label="Agrandar y girar el tatuaje. Con las flechas del teclado lo mueves."><svg viewBox="0 0 24 24"><path d="M5 13a7 7 0 107-7H8M11 2L7 6l4 4"/></svg></button>
+    <p id="pista" role="status"></p>
+    <div class="camara" id="camara" role="group" aria-label="Vista">
+      <button type="button" data-v="frente">Frente</button><button type="button" data-v="espalda">Espalda</button>
+      <button type="button" data-v="izquierda" aria-label="Lado izquierdo">Izq.</button><button type="button" data-v="derecha" aria-label="Lado derecho">Der.</button>
+      <button type="button" data-z=".7" aria-label="Acercar">+</button><button type="button" data-z="1.43" aria-label="Alejar">−</button>
+    </div>
+    <div id="carga"><p>Preparando el cuerpo</p><i></i></div>
+  </section>
+
+  <section class="panel" aria-label="Herramientas">
+    <div class="fichas" role="tablist" id="fichas">
+      <button type="button" role="tab" id="f-diseno" aria-controls="p-diseno">Diseño</button>
+      <button type="button" role="tab" id="f-zona" aria-controls="p-zona">Lugar</button>
+      <button type="button" role="tab" id="f-ajustar" aria-controls="p-ajustar">Ajustar</button>
+      <button type="button" role="tab" id="f-cuerpo" aria-controls="p-cuerpo">Cuerpo</button>
+    </div>
+
+    <div class="hoja" role="tabpanel" id="p-diseno" aria-labelledby="f-diseno">
+      <div class="aviso" id="cambiando" hidden><p>Elige otro diseño y se cambia en el mismo lugar.</p><button type="button" class="enlace" id="otro-1">Mejor añadir uno nuevo</button></div>
+      <div class="filtros" id="filtros" role="group" aria-label="Estilo"></div>
+      <ul class="disenos" id="disenos"></ul>
+      <input type="file" id="archivo" accept="image/png,image/jpeg,image/webp" hidden>
+      <div id="previa" hidden>
+        <h2>Tu imagen</h2>
+        <div class="muestra"><canvas id="previa-img"></canvas></div>
+        <label class="si"><input type="checkbox" id="quitar-fondo" checked> Quitar el fondo claro</label>
+        <p class="nota">Es una referencia. El artista te dirá si se puede tatuar tal cual o hay que adaptarla.</p>
+        <div class="fila"><button type="button" class="boton" id="usar-previa">Probarla en el cuerpo</button><button type="button" class="enlace" id="cerrar-previa">Cancelar</button></div>
+      </div>
+    </div>
+
+    <div class="hoja" role="tabpanel" id="p-zona" aria-labelledby="f-zona" hidden>
+      <p class="guia" id="guia-zona"></p>
+      <div class="mapas" id="mapas"></div>
+      <p class="elegida" id="zona-nombre"></p>
+    </div>
+
+    <div class="hoja" role="tabpanel" id="p-ajustar" aria-labelledby="f-ajustar" hidden>
+      <div id="sin-tatuaje"><p class="guia">Todavía no hay ningún tatuaje en el cuerpo.</p><button type="button" class="boton" id="ir-diseno">Elegir un diseño</button></div>
+      <div id="con-tatuaje">
+        <ul class="puestos" id="puestos"></ul>
+        <p class="que"><strong id="t-nombre"></strong><span id="t-zona"></span></p>
+        <label for="tamano">Tamaño <output id="v-tamano"></output></label>
+        <input type="range" id="tamano" min="2" max="30" step=".5">
+        <label for="giro">Giro <output id="v-giro"></output></label>
+        <input type="range" id="giro" min="-180" max="180" step="1">
+        <div class="fila botones">
+          <button type="button" id="enderezar">Enderezar</button><button type="button" id="espejo" aria-pressed="false">Espejo</button>
+          <button type="button" id="cambiar">Cambiar diseño</button><button type="button" id="quitar">Quitar</button>
+        </div>
+        <button type="button" class="enlace" id="otro-2">Añadir otro tatuaje</button>
+      </div>
+    </div>
+
+    <div class="hoja" role="tabpanel" id="p-cuerpo" aria-labelledby="f-cuerpo" hidden>
+      <fieldset><legend>Modelo</legend><div class="opc" id="o-sexo"></div></fieldset>
+      <fieldset><legend>Complexión</legend><div class="opc" id="o-comp"></div></fieldset>
+      <fieldset><legend>Estatura</legend><div class="opc" id="o-est"></div></fieldset>
+      <fieldset><legend>Tono de piel</legend><div class="opc tonos" id="o-tono"></div></fieldset>
+      <p class="nota">Tus tatuajes se quedan en su sitio aunque cambies de cuerpo.</p>
+    </div>
+  </section>
+</main>
+
+<dialog id="final" aria-labelledby="t-final">
+  <button type="button" class="ico" id="cerrar" aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
+  <div class="ficha"><img id="ficha" alt="Ficha con el cuerpo, el tatuaje de cerca y sus medidas"><div class="fila"><button type="button" class="enlace" id="bajar">Guardar imagen</button><button type="button" class="enlace" id="compartir" hidden>Compartir imagen</button></div></div>
+  <form id="pedir" novalidate>
+    <h2 id="t-final" tabindex="-1">Pide tu cita</h2>
+    <p>Esto prepara una solicitud. La cita queda confirmada cuando el estudio te responde.</p>
+    <label for="nombre">Tu nombre</label><input id="nombre" autocomplete="name" aria-describedby="e-nombre">
+    <p class="error" id="e-nombre" role="alert"></p>
+    <label for="contacto">Teléfono o correo <span>(si prefieres otro medio)</span></label><input id="contacto">
+    <label for="fecha">¿Qué día te gustaría? <span>(opcional)</span></label><input id="fecha" type="date">
+    <label for="notas">Algo que el artista deba saber <span>(opcional)</span></label><textarea id="notas" rows="3"></textarea>
+    <a class="boton" id="wa" target="_blank" rel="noopener">Abrir WhatsApp</a>
+    <button type="button" class="enlace" id="copiar">Copiar el mensaje</button>
+    <p class="nota" id="nota-wa"></p>
+    <p class="nota">La vista es orientativa: la tinta real cambia con la piel, la curación y el tiempo.</p>
+  </form>
+</dialog>
+
+<script src="../datos.js"></script>
+<script type="module" src="modo.js"></script>
+</body>
+</html>

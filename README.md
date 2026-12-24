@@ -12,6 +12,21 @@ Los ejemplos japonés, blackwork, neotradicional y realismo se generaron con IA 
 
 El scroll es siempre el nativo: `sitio.js` solo lee la posición. La primera versión, con pantallas separadas, está en el commit `8474a5e`.
 
+## MODO TATUARSE (`modo/`)
+
+Probador de tatuajes en 3D. Es una página aparte: quien visita el sitio no descarga nada del 3D hasta que entra.
+
+- `catalogo.js`: diseños, zonas con su tamaño máximo y tonos de piel. Para añadir un diseño, poner la imagen con fondo transparente en `modo/disenos/` y una línea aquí.
+- `cuerpo.js`: malla y cálculo de la tinta sobre la piel. `escena.js`: cámara, luz y gestos. `modo.js`: paneles, historial, ficha y solicitud.
+- `cuerpos/`: 30 cuerpos (2 modelos, 5 complexiones, 3 estaturas), de unos 95 KB cada uno; se descarga solo el que se elige.
+- `herramientas/`: scripts de Python que generaron `cuerpos/` y sacaron la tinta de las fotos. No hacen falta para publicar.
+
+Cómo se conserva el lugar del tatuaje: todos los cuerpos comparten la misma malla, así que un punto se guarda como triángulo y posición dentro de él, y es el mismo punto anatómico en cualquiera. El tamaño se guarda en centímetros. Si se cambia la malla (`cuerpos/malla.bin`), los enlaces de propuestas anteriores dejan de valer.
+
+No hay servidor. La composición se guarda en el navegador y viaja completa en el enlace que va en el mensaje de WhatsApp (`#c=…`). Las imágenes que sube el cliente no caben en el enlace: van en la ficha y se adjuntan en el chat. `modo/?2d` fuerza la versión sin 3D.
+
+Cuerpos derivados de MakeHuman (CC0). 3D con three.js (MIT). Serpiente, daga, rama, luna y mandala se dibujaron por código y son de ejemplo.
+
 Probar: `npx http-server . -p 8080`
 
 La ilustración y los tatuajes son obra de DharkzTattoo. Tipografías: Grenze Gotisch y Hanken Grotesk (licencia OFL).
