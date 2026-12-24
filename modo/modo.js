@@ -1,5 +1,5 @@
 /* MODO TATUARSE: estado, paneles y solicitud. La parte 3D está en escena.js y cuerpo.js. */
-import { DISENOS, ZONAS, TONOS, PELOS, COLORES } from './catalogo.js';
+import { DISENOS, ZONAS, TONOS, PELOS, COLORES, TEMAS } from './catalogo.js';
 import { cargarMalla, apuntar, girar, marco } from './cuerpo.js';
 
 const $ = i => document.getElementById(i), esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -27,7 +27,7 @@ function diseno(id) {
   return listos.get(id);
 }
 const datosDe = id => DISENOS.find(d => d.id === id) || propias.get(id) || { nombre: 'Imagen del cliente', estilo: 'Referencia propia', cm: 12 };
-const fuente = id => { const c = DISENOS.find(d => d.id === id); return c ? 'disenos/' + c.archivo : propias.get(id)?.src || ''; };
+const fuente = id => { const c = DISENOS.find(d => d.id === id); return c ? 'disenos/' + (c.mini || c.archivo) : propias.get(id)?.src || ''; };
 
 /* ---------- Historia y memoria ---------- */
 let pasado = [], futuro = [], foto = '';
@@ -50,7 +50,7 @@ const mover = (de, a) => async () => { if (!de().length) return; a().push(foto);
 $('deshacer').onclick = mover(() => pasado, () => futuro); $('rehacer').onclick = mover(() => futuro, () => pasado);
 for (const ev of ['input', 'click']) document.querySelector('.panel').addEventListener(ev, () => E?.despertar());
 addEventListener('keydown', e => {
-  if (e.target.closest('input[type=text],textarea,dialog')) return; const k = e.key.toLowerCase();
+  if (e.target.closest('input[type=text],input[type=search],textarea,dialog')) return; const k = e.key.toLowerCase();
   if ((e.ctrlKey || e.metaKey) && k === 'z') { e.preventDefault(); $(e.shiftKey ? 'rehacer' : 'deshacer').click(); }
   else if ((k === 'delete' || k === 'backspace') && sel != null) $('quitar').click();
 });
@@ -116,7 +116,7 @@ const avisos = {
 }
 
 /* ---------- Paneles ---------- */
-const FICHAS = ['diseno', 'zona', 'ajustar', 'cuerpo']; let abierta = 'diseno', filtro = '';
+const FICHAS = ['diseno', 'zona', 'ajustar', 'cuerpo']; let abierta = 'diseno', filtro = '', busco = '';
 function ficha(n) { $('fichas').style.setProperty('--i', FICHAS.indexOf(n)); abierta = n; for (const f of FICHAS) { const s = f === n; $('f-' + f).setAttribute('aria-selected', s); $('f-' + f).tabIndex = s ? 0 : -1; $('p-' + f).hidden = !s; } }
 FICHAS.forEach((f, i) => { $('f-' + f).onclick = () => ficha(f); $('f-' + f).onkeydown = e => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d) { const n = FICHAS[(i + d + 4) % 4]; ficha(n); $('f-' + n).focus(); } }; });
 const ponHTML = (e, h) => { if (e.dataset.h !== h) { e.dataset.h = h; e.innerHTML = h; } };
@@ -124,17 +124,20 @@ const ponHTML = (e, h) => { if (e.dataset.h !== h) { e.dataset.h = h; e.innerHTM
 /* Lo que se guardó en la página del estudio aparece primero */
 let plancha = []; try { plancha = (JSON.parse(localStorage.getItem('dharkz-plancha')) || []).map(k => (SITIO.trabajos || []).find(t => 't-' + t.archivo === k)?.modo).filter(Boolean); } catch { }
 const enPlancha = id => plancha.includes(id);
+const llano = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 function pintaDisenos() {
-  const est = [...new Set(DISENOS.map(d => d.estilo))], t = actual();
+  const est = ['Del estudio', ...TEMAS.filter(k => DISENOS.some(d => d.tema === k))], t = actual();
   ponHTML($('filtros'), ['', ...est].map(e => `<button type="button" data-e="${esc(e)}">${esc(e || 'Todos')}</button>`).join(''));
   for (const b of $('filtros').children) b.setAttribute('aria-pressed', b.dataset.e === filtro);
   const mias = [...propias].map(([id, p]) => ({ id, ...p }));
   ponHTML($('disenos'), `<li><button type="button" class="subir" id="subir"><span class="im"><svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 16v4h16v-4"/></svg></span><b>Sube el tuyo</b><small>PNG, JPG o WebP</small></button></li>` +
-    [...mias, ...DISENOS.filter(d => enPlancha(d.id)), ...DISENOS.filter(d => !enPlancha(d.id))].filter(d => !filtro || d.estilo === filtro).map(d => `<li><button type="button" data-d="${esc(d.id)}"><span class="im"><img src="${esc(fuente(d.id))}" alt="" loading="lazy"></span><b>${esc(d.nombre)}</b><small>${esc(d.estilo)}${d.real ? ', del estudio' : ''}</small>${enPlancha(d.id) ? '<i class="mia">En tu plancha</i>' : ''}</button></li>`).join(''));
+    [...mias, ...DISENOS.filter(d => enPlancha(d.id)), ...DISENOS.filter(d => !enPlancha(d.id))].filter(d => busco ? llano([d.nombre, d.estilo, d.tema, d.nota].join(' ')).includes(busco) : !filtro || (filtro === 'Del estudio' ? d.real : d.tema === filtro)).map(d => `<li><button type="button" data-d="${esc(d.id)}"><span class="im"><img src="${esc(fuente(d.id))}" alt="" loading="lazy"></span><b>${esc(d.nombre)}</b><small>${esc(d.estilo + (d.fuente ? ', ' + d.fuente.slice(-4) : ''))}${d.real ? ', del estudio' : ''}</small>${enPlancha(d.id) ? '<i class="mia">En tu plancha</i>' : ''}</button></li>`).join('') || '');
+  $('nada').hidden = $('disenos').children.length > 1;
   for (const b of $('disenos').querySelectorAll('[data-d]')) b.setAttribute('aria-pressed', !!t && t.d === b.dataset.d);
   $('cambiando').hidden = !t; [...$('disenos').children].forEach((l, i) => l.style.setProperty('--n', Math.min(i, 9)));
 }
-$('filtros').onclick = e => { const b = e.target.closest('button'); if (b) { filtro = b.dataset.e; pintaDisenos(); } };
+$('filtros').onclick = e => { const b = e.target.closest('button'); if (b) { filtro = b.dataset.e; busco = $('buscar').value = ''; pintaDisenos(); $('p-diseno').scrollTop = 0; b.scrollIntoView({ block: 'nearest', inline: 'center', behavior: calma.matches ? 'auto' : 'smooth' }); } };
+$('buscar').oninput = e => { busco = llano(e.target.value.trim()); if (busco) filtro = ''; pintaDisenos(); $('filtros').scrollLeft = 0; };
 $('disenos').onclick = e => { const b = e.target.closest('button'); if (!b) return; b.id === 'subir' ? $('archivo').click() : malla && elegir(b.dataset.d, b.querySelector('img')); };
 const otro = () => { escoge(null); ficha('diseno'); pista('Elige el siguiente diseño, o toca antes otra parte del cuerpo.'); };
 $('otro-1').onclick = $('otro-2').onclick = otro; $('ir-diseno').onclick = $('cambiar').onclick = () => ficha('diseno');
@@ -207,7 +210,7 @@ $('archivo').onchange = async e => {
   try {
     const i = await imagen(url), k = Math.min(1, 1000 / Math.max(i.naturalWidth, i.naturalHeight)), c = document.createElement('canvas'); c.width = Math.max(1, i.naturalWidth * k); c.height = Math.max(1, i.naturalHeight * k); c.getContext('2d', { willReadFrequently: true }).drawImage(i, 0, 0, c.width, c.height);
     const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let claro = 0; for (let j = 3; j < d.length; j += 4) if (d[j] < 200) claro++;
-    cruda = { c, nombre: f.name.replace(/\.\w+$/, '').slice(0, 40) || 'Mi imagen' }; const yaLimpia = claro > d.length / 4 * .05; $('quitar-fondo').checked = !yaLimpia; $('quitar-fondo').parentElement.hidden = yaLimpia; procesa(); $('previa').hidden = false; $('disenos').hidden = $('filtros').hidden = true; $('p-diseno').scrollTop = 0;
+    cruda = { c, nombre: f.name.replace(/\.\w+$/, '').slice(0, 40) || 'Mi imagen' }; const yaLimpia = claro > d.length / 4 * .05; $('quitar-fondo').checked = !yaLimpia; $('quitar-fondo').parentElement.hidden = yaLimpia; procesa(); $('previa').hidden = false; $('disenos').hidden = $('filtros').hidden = $('buscar').hidden = true; $('p-diseno').scrollTop = 0;
   } catch { pista('No se pudo abrir esa imagen.'); } finally { URL.revokeObjectURL(url); }
 };
 function procesa() {
@@ -222,9 +225,9 @@ function procesa() {
   const t = document.createElement('canvas'); t.width = w; t.height = h; t.getContext('2d').putImageData(im, 0, 0); p.width = x1 - x0 + 1; p.height = y1 - y0 + 1; p.getContext('2d').drawImage(t, -x0, -y0); lista = p; $('usar-previa').disabled = false;
 }
 $('quitar-fondo').onchange = procesa;
-const cierraPrevia = () => { $('previa').hidden = true; $('disenos').hidden = $('filtros').hidden = false; cruda = lista = null; };
+const cierraPrevia = () => { $('previa').hidden = true; $('disenos').hidden = $('filtros').hidden = $('buscar').hidden = false; cruda = lista = null; };
 $('cerrar-previa').onclick = cierraPrevia;
-$('usar-previa').onclick = () => { if (!lista) return; const id = 'p' + Date.now().toString(36); propias.set(id, { nombre: cruda.nombre, estilo: 'Tu imagen', cm: 12, src: lista.toDataURL('image/webp', .85) }); cierraPrevia(); filtro = ''; pintaDisenos(); elegir(id); };
+$('usar-previa').onclick = () => { if (!lista) return; const id = 'p' + Date.now().toString(36); propias.set(id, { nombre: cruda.nombre, estilo: 'Tu imagen', cm: 12, src: lista.toDataURL('image/webp', .85) }); cierraPrevia(); filtro = busco = $('buscar').value = ''; pintaDisenos(); elegir(id); };
 
 /* ---------- Sin 3D ---------- */
 function plano() {

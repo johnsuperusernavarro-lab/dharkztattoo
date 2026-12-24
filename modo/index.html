@@ -46,8 +46,12 @@
 
     <div class="hoja" role="tabpanel" id="p-diseno" aria-labelledby="f-diseno">
       <div class="aviso" id="cambiando" hidden><p>Elige otro diseño y se cambia en el mismo lugar.</p><button type="button" class="enlace" id="otro-1">Mejor añadir uno nuevo</button></div>
-      <div class="filtros" id="filtros" role="group" aria-label="Estilo"></div>
+      <div class="buscador">
+        <input type="search" id="buscar" placeholder="Buscar" aria-label="Buscar un diseño" autocomplete="off">
+        <div class="filtros" id="filtros" role="group" aria-label="Tema"></div>
+      </div>
       <ul class="disenos" id="disenos"></ul>
+      <p class="nota" id="nada" hidden>No hay diseños con esa palabra. Prueba con otra, o sube tu imagen.</p>
       <input type="file" id="archivo" accept="image/png,image/jpeg,image/webp" hidden>
       <div id="previa" hidden>
         <h2>Tu imagen</h2>

@@ -16,10 +16,11 @@ El scroll es siempre el nativo: `sitio.js` solo lee la posición. La primera ver
 
 Probador de tatuajes en 3D. Es una página aparte: quien visita el sitio no descarga nada del 3D hasta que entra.
 
-- `catalogo.js`: diseños, zonas con su tamaño máximo y tonos de piel, peinados y colores de pelo. Para añadir un diseño, poner la imagen con fondo transparente en `modo/disenos/` y una línea aquí.
+- `catalogo.js`: diseños, zonas con su tamaño máximo y tonos de piel, peinados y colores de pelo. Para añadir un diseño, poner la imagen con fondo transparente en `modo/disenos/` y una línea aquí; `tema` decide en qué filtro aparece.
 - `cuerpo.js`: malla y cálculo de la tinta sobre la piel. `escena.js`: cámara, luz y gestos. `reposo.js`: animación de reposo (respira, cambia el peso, parpadea, hace gestos). `modo.js`: paneles, historial, ficha y solicitud.
 - `cuerpos/`: 30 cuerpos (2 modelos, 5 complexiones, 3 estaturas), de unos 150 KB cada uno, con su pantaloneta o su traje de baño ya ajustados; se descarga solo el que se elige.
 - `pelo/`: diez peinados y dos cejas; cada mechón va atado a la cabeza y se ajusta a cualquier cuerpo. `fondo/`: el mural y el suelo del estudio.
+- `libres.js`: 64 diseños de dominio público (grabados de 1542 a 1904), que salen después de los del estudio. Lo genera `herramientas/libres.py`; para añadir, quitar o renombrar uno se cambia su línea en ese script. La obra, el autor y la página de cada uno están en `disenos/CREDITOS.md`.
 - `herramientas/`: scripts que generaron cuerpos, prendas, pelo, mural, tinta de las fotos y el giro de la portada (`img/modo-giro.webp`). No hacen falta para publicar.
 
 Cómo se conserva el lugar del tatuaje: todos los cuerpos comparten la misma malla, así que un punto se guarda como triángulo y posición dentro de él, y es el mismo punto anatómico en cualquiera. El tamaño se guarda en centímetros. Si se cambia la malla (`cuerpos/malla.bin`), los enlaces de propuestas anteriores dejan de valer.
