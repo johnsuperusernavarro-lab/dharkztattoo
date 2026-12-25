@@ -265,3 +265,9 @@ dialog[open]{animation:tajo .42s cubic-bezier(.4,0,.2,1)}
 }
 @media(max-width:380px){header h1{font-size:21px}header{gap:0}}
 @media(prefers-reduced-motion:reduce){*,::before,::after,::backdrop{animation:none!important;transition:none!important}}
+
+/* Trucos secretos */
+.secreto{display:inline-grid;place-items:center;width:44px;height:44px;margin:-10px 0 -10px 2px;vertical-align:middle;opacity:.45}
+.secreto svg{width:13px;height:13px;fill:currentColor;stroke:none}
+.secreto:hover,.secreto:focus-visible{opacity:1;color:#fcee0a}
+.secreto[hidden]{display:none}

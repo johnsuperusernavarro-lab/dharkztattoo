@@ -199,6 +199,22 @@ $('p-cuerpo').onclick = async e => {
   }
   if (c === 'sexo' && S.tats.some(t => (k === 'f' ? ['pecho', 'espalda'] : ['muslo']).includes(base(t.zona)))) pista('Si la ropa tapa tu tatuaje, arrástralo un poco.');
 };
+/* ---------- Trucos secretos: la estrella del final de «Cuerpo», o escribir FLIP o DANCE en el teclado ---------- */
+const TRUCOS = { flip: 'mortal', dance: 'baile', baila: 'baile' };
+function destapa(avisa) { if (!$('trucos').hidden) return; $('trucos').hidden = false; $('secreto').hidden = true; try { localStorage.setItem('modo-trucos', '1'); } catch { } if (avisa) { golpe('50%', '40%'); pista('Trucos desbloqueados. En el teclado: FLIP y DANCE.', 4000); } }
+function truco(n) {
+  if (!E) return; if (calma.matches) return pista('Tu equipo pide menos movimiento, así que los trucos están en pausa.');
+  if (sel != null) escoge(null); if (!E.truco(n)) return; $('pista').classList.add('fuera');
+  if (n === 'mortal') { setTimeout(golpe, 1900, '50%', '80%'); try { navigator.vibrate?.([0, 1950, 45]); } catch { } }
+}
+$('secreto').onclick = () => { destapa(true); $('trucos').scrollIntoView({ block: 'nearest' }); $('trucos').querySelector('button').focus({ preventScroll: true }); };
+$('trucos').onclick = e => { const b = e.target.closest('[data-truco]'); if (b) truco(b.dataset.truco); };
+try { if (localStorage.getItem('modo-trucos')) destapa(false); } catch { }
+let tecleado = '';
+addEventListener('keydown', e => {
+  if (e.key.length !== 1 || e.ctrlKey || e.metaKey || e.altKey || e.target.closest('input:not([type=range]):not([type=checkbox]),textarea,dialog')) return;
+  tecleado = (tecleado + e.key.toLowerCase()).slice(-5); const k = Object.keys(TRUCOS).find(k => tecleado.endsWith(k)); if (k) { tecleado = ''; destapa(false); truco(TRUCOS[k]); }
+});
 function pintar() {
   pintaDisenos(); pintaZonas(); if (malla) pintaAjustes(); pintaCuerpo();
   $('deshacer').disabled = !pasado.length; $('rehacer').disabled = !futuro.length; if ($('revisar').disabled && S.tats.length) anima($('revisar'), { scale: [1, 1.14, 1] }, { duration: 420 }); $('revisar').disabled = !S.tats.length;

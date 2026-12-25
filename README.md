@@ -52,3 +52,4 @@ La ilustración y los tatuajes son obra de DharkzTattoo. Tipografías: Grenze Go
 - **Reacciones** (`modo/reposo.js`, gestos `gusta…`): al estrenar un tatuaje o un peinado, el personaje se mira, asiente y sonríe. Son solo código, sin archivos extra. Cualquier toque las corta y con «movimiento reducido» no aparecen.
 - **Imagen en la cita**: es opcional. Vive en `sessionStorage` (`dharkz-cita-img`) y no se sube a ningún servidor. «Probarla en 3D» abre `modo/index.html#cita`; allí, «Listo» guarda la prueba (`dharkz-cita-3d`) y vuelve a la cita con zona y tamaño contestados.
 - WhatsApp no permite adjuntar archivos desde un enlace: el cliente envía su imagen y su ficha 3D en el chat.
+- **Trucos secretos**: la estrella al final de «Cuerpo», o escribir FLIP o DANCE en el teclado. Son los gestos `mortal` y `baile` de `modo/reposo.js`.

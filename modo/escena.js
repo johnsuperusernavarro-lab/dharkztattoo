@@ -57,7 +57,7 @@ export function crearEscena(lienzo, malla, avisos) {
       float zs=smoothstep(.35,.65,vZ),orilla=smoothstep(.2,.5,vZ)*(1.-smoothstep(.5,.8,vZ));
       totalEmissiveRadiance+=vec3(.82,.42,.05)*(zs*.16+orilla*.5)*brillo;`);
   };
-  const cuerpo = new T.Mesh(geo, piel); escena.add(cuerpo);
+  const cuerpo = new T.Mesh(geo, piel); cuerpo.frustumCulled = false; escena.add(cuerpo);
   // Suelo: sombra de contacto
   const sombra = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), g = x.createRadialGradient(64, 64, 4, 64, 64, 64); g.addColorStop(0, '#000d'); g.addColorStop(1, '#0000'); x.fillStyle = g; x.fillRect(0, 0, 128, 128);
     const s = new T.Mesh(new T.PlaneGeometry(130, 80), new T.MeshBasicMaterial({ map: new T.CanvasTexture(c), transparent: true, depthWrite: false })); s.rotation.x = -Math.PI / 2; s.position.y = -.2; s.renderOrder = -7; escena.add(s); return s; })();
@@ -202,7 +202,7 @@ export function crearEscena(lienzo, malla, avisos) {
   function animar(ahora, dt) {
     const libre = conPesos && !quieto.matches && !document.hidden && !pausa, toca = !gesto && !arrastreAsa && (elegido == null ? ahora - actividad > 900 : ahora - actividad > ESPERA), antes = vivo();
     const lejos = Math.min(1, Math.max(.35, cam.position.distanceTo(control.target) / 260)), enActo = libre && acto?.en, meta = prueba ?? (enActo ? 1 : libre && toca ? lejos : 0), f = reposo.fuerza;
-    reposo.fuerza = meta > f ? Math.min(meta, f + dt * (enActo ? 3.2 : .9)) : Math.max(meta, f - dt * 5); reposo.poner(ahora / 1000); U.sonrisa.value = reposo.sonrisa; U.cierre.value = Math.max(.2 + .16 * reposo.sonrisa, reposo.cierre);   // párpado relajado
+    reposo.fuerza = meta > f ? Math.min(meta, f + dt * (enActo ? 3.2 : .9)) : Math.max(meta, f - dt * 5); reposo.poner(ahora / 1000); U.sonrisa.value = reposo.sonrisa; sombra.material.opacity = 1 - Math.min(.65, (reposo.alto || 0) / 110); U.cierre.value = Math.max(.2 + .16 * reposo.sonrisa, reposo.cierre);   // párpado relajado
     if (antes !== vivo()) for (const [id, m] of tintas) m.material.userData.u.marca.value = id === elegido && !vivo() ? 1 : 0;
     return libre || reposo.fuerza > 0;
   }
@@ -212,19 +212,20 @@ export function crearEscena(lienzo, malla, avisos) {
      Cualquier toque la corta: nunca hace esperar a quien quiere seguir ajustando. */
   let propio = false;
   const vuela = f => { propio = true; f(); propio = false; };
-  function reacciona(n, { t = null, espera = 0, camara = false } = {}) {
-    corta(false); if (quieto.matches || !conPesos) return;
-    const a = acto = { t, n, camara, en: false, nace: performance.now() };
+  function reacciona(n, { t = null, espera = 0, camara = false, truco = false } = {}) {
+    corta(false); if (acto || quieto.matches || !conPesos) return false;
+    const a = acto = { t, n, camara, truco, en: false, nace: performance.now() };
     a.reloj = setTimeout(() => {
       if (acto !== a || t && !lista.includes(t) || pausa || document.hidden || gesto || arrastreAsa) { if (acto === a) acto = null; return; }
-      a.en = true; if (camara) vuela(() => encuadra(t)); reposo.pide(n, true); pedir();
+      a.en = true; if (truco) vuela(() => volar(V(0, alto * (n === 'mortal' ? .66 : .53), 0), n === 'mortal' ? [.8, .05, .6] : [.12, .04, .99], completo() * (n === 'mortal' ? 1.52 : 1.12), 650)); else if (camara) vuela(() => encuadra(t)); reposo.pide(n, true); pedir();
       if (t && melena.pelo?.m && !/^(cabeza|cuello)/.test(malla.zonaDe(t.t))) melena.pelo.m.visible = true;
-      a.reloj = setTimeout(() => { if (acto === a) corta(true); }, reposo.dura(n) + 60);
-    }, espera);
+      a.reloj = setTimeout(() => { if (acto === a) corta(true, 900, true); }, reposo.dura(n) + 60);
+    }, espera); return true;
   }
-  function corta(volver, ms = 620) {
-    const a = acto; if (!a) return false; acto = null; clearTimeout(a.reloj); if (!a.en) return false;
+  function corta(volver, ms = 620, ya = false) {         // una voltereta no se deja a medias
+    const a = acto; if (!a || a.en && a.n === 'mortal' && !ya) return false; acto = null; clearTimeout(a.reloj); if (!a.en) return false;
     reposo.corta(); if (melena.pelo?.m) melena.pelo.m.visible = !apartado; despertar();
+    if (volver && a.truco) vuela(() => volar(V(0, alto * .48, 0), VISTAS.frente, completo(), ms));
     if (volver && a.camara && lista.includes(a.t)) vuela(() => enfoca(a.t, malla.zonaDe(a.t.t), ms));
     return a.camara;
   }
@@ -264,7 +265,7 @@ export function crearEscena(lienzo, malla, avisos) {
   }
   const pantalla = p => { const v = V(...p).project(cam), r = lienzo.getBoundingClientRect(); return [(v.x + 1) / 2 * r.width + r.left, (1 - v.y) / 2 * r.height + r.top]; };
   lienzo.addEventListener('pointerdown', e => {
-    if (corta(true, 380)) { dedos.set(e.pointerId, 1); e.stopImmediatePropagation(); return; }   // el toque solo cierra la reacción
+    if (acto && !acto.truco && corta(true, 380)) { dedos.set(e.pointerId, 1); e.stopImmediatePropagation(); return; }   // el toque solo cierra la reacción
     dedos.set(e.pointerId, 1); vuelo = null; if (elegido != null) despertar();
     if (dedos.size > 1) { if (gesto?.mueve) avisos.alSoltar(); gesto = null; control.enabled = true; return; }
     if (e.button) return;
@@ -296,7 +297,7 @@ export function crearEscena(lienzo, malla, avisos) {
   control.addEventListener('change', () => { const t = control.target; t.x = Math.max(-60, Math.min(60, t.x)); t.y = Math.max(0, Math.min(alto, t.y)); t.z = Math.max(-20, Math.min(20, t.z)); pedir(); });
   const encaja = (w, h, asp = cam.aspect) => Math.max(h / 2 / TAN, w / 2 / TAN / asp);
   function volar(blanco, dir, dist, ms = 650) {
-    if (!propio) corta(false);
+    if (!propio && !acto?.truco) corta(false);
     const o0 = control.target.clone(), r0 = cam.position.clone().sub(o0), esf = v => [v.length(), Math.atan2(v.x, v.z), Math.asin(Math.max(-1, Math.min(1, v.y / v.length())))];
     const a = esf(r0), b = esf(V(...dir)); b[0] = dist; let g = b[1] - a[1]; g = Math.atan2(Math.sin(g), Math.cos(g));
     vuelo = { ms, t0: performance.now(), f: k => { const d = a[0] + (b[0] - a[0]) * k, y = a[1] + g * k, x = a[2] + (b[2] - a[2]) * k; control.target.lerpVectors(o0, blanco, k); cam.position.set(d * Math.cos(x) * Math.sin(y), d * Math.sin(x), d * Math.cos(x) * Math.cos(y)).add(control.target); } };
@@ -306,13 +307,14 @@ export function crearEscena(lienzo, malla, avisos) {
   const VISTAS = { frente: [0, .02, 1], espalda: [0, .02, -1], izquierda: [1, .02, 0], derecha: [-1, .02, 0] };
   const base = z => z.replace(/-(izq|der)$/, '');
   function enfoca(k, zona, ms) {                         // mira de frente el punto elegido
+    if (!propio) corta(false);
     const o = marco(malla, P, N, k), v = malla.info.zonas[zona].vista, d = o.n.map((x, i) => x * .75 + v[i] * .25); d[1] = Math.max(-.35, Math.min(.6, d[1]));
     volar(V(...o.p), d, DIST[base(zona)] * Math.max(1, .8 / cam.aspect), ms);
   }
   const tapaPelo = t => /^(cabeza|cuello|espalda$|hombro|pecho)/.test(malla.zonaDe(t.t));
   document.addEventListener('visibilitychange', () => pedir());
   const api = {
-    decorar, pide(n) { reposo.pide(n); }, set pausa(v) { if (v) corta(true, 0); pausa = v; despertar(); },
+    decorar, pide(n) { reposo.pide(n); }, set pausa(v) { if (v) corta(true, 0, true); pausa = v; despertar(); },
     entrada() { const c = completo(); if (quieto.matches) return; control.target.set(0, alto * .55, 0); cam.position.set(-c * 1.15, alto * .75, c * .7); volar(V(0, alto * .48, 0), [.28, .03, .96], c, 1300); reacciona('saluda', { espera: 1100 }); },
     giro(w, h, a, paño) { sombra.visible = false; tela.color.set(paño); reposo.fuerza = 1; reposo.poner(.6); U.cierre.value = .2; return api.foto(w, h, a); },
     tapaPelo,
@@ -331,7 +333,9 @@ export function crearEscena(lienzo, malla, avisos) {
       reacciona('gustaPelo', { espera: 420 });
     },
     /* Lo llama el panel. Se ignora el mismo clic que la provocó */
-    interrumpe() { if (acto && performance.now() - acto.nace > 150) corta(true, 380); },
+    /* Trucos secretos: devuelve si empezó. El baile se detiene al pedirlo otra vez */
+    truco(n) { if (acto?.truco && acto.n === n) { corta(true); return false; } return reacciona(n, { truco: true }); },
+    interrumpe() { if (acto && !acto.truco && performance.now() - acto.nace > 150) corta(true, 380); },
     asa(t) {                                             // esquina para agrandar y girar
       const o = marco(malla, P, N, t), [w, h] = medidas(t), hacia = V(...o.p).sub(cam.position).normalize(), c = pantalla(o.p);
       const e = pantalla(o.p.map((q, i) => q + (o.x[i] * w - o.y[i] * h) * .54)); let dx = e[0] - c[0], dy = e[1] - c[1]; const l = Math.hypot(dx, dy) || 1, m = Math.max(46, l) / l;
