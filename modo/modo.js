@@ -72,8 +72,8 @@ function vuela(im) {
 }
 /* Golpe: una estrella de un solo destello, en el centro de la escena o donde tocaste */
 function golpe(x, y, espera = 0) {
-  if (calma.matches || !E) return; const g = document.createElement('i'); g.className = 'golpe'; g.style.left = x; g.style.top = y; $('escena').append(g);
-  g.animate([{ scale: .1, rotate: '-30deg', opacity: 1 }, { scale: 1, rotate: '6deg', opacity: 1, offset: .45 }, { scale: 1.25, rotate: '14deg', opacity: 0 }], { duration: 380, delay: espera, fill: 'both', easing: 'cubic-bezier(.2,.9,.3,1)' }).finished.finally(() => g.remove());
+  if (calma.matches || !E) return; const g = document.createElement('i'); g.className = 'golpe'; g.style.left = x; g.style.top = y; g.style.opacity = 0; $('escena').append(g);
+  g.animate([{ scale: .1, rotate: '-30deg', opacity: 1 }, { scale: 1, rotate: '6deg', opacity: 1, offset: .45 }, { scale: 1.25, rotate: '14deg', opacity: 0 }], { duration: 380, delay: espera, easing: 'cubic-bezier(.2,.9,.3,1)' }).finished.finally(() => g.remove());
 }
 const GUSTA = z => /brazo|mano|hombro/.test(z) ? (z.endsWith('-izq') ? 'gustaIzq' : 'gustaDer') : /espalda|pantorrilla/.test(z) ? 'gustaEspalda' : /cabeza|cuello/.test(z) ? 'gustaPelo' : /muslo|espinilla|pie/.test(z) ? 'gustaPierna' : 'gustaTorso';
 
@@ -110,7 +110,7 @@ const avisos = {
   },
   alArrastrar(h) { const t = actual(), y = marco(malla, E.P, E.N, t).y; Object.assign(t, { t: h.t, u: h.u, v: h.v, zona: malla.zonaDe(h.t) }); apuntar(malla, E.P, E.N, t, y); dibujaTats(); pintaAjustes(); },
   alSoltar() { anotar(); },
-  alPintar() { const t = actual(), a = $('asa'); if (!t || !E) { a.hidden = true; return; } const s = E.asa(vista(t)), r = $('escena').getBoundingClientRect(); a.hidden = !s.ve; a.style.transform = `translate(${Math.max(24, Math.min(r.width - 24, s.e[0] - r.left))}px,${Math.max(24, Math.min(r.height - 24, s.e[1] - r.top))}px)`; }
+  alPintar() { const t = actual(), a = $('asa'); if (!t || !E) { a.hidden = true; return; } const s = E.asa(vista(t)), r = $('escena').getBoundingClientRect(); a.hidden = !s.ve; a.style.translate = `${Math.max(24, Math.min(r.width - 24, s.e[0] - r.left))}px ${Math.max(24, Math.min(r.height - 24, s.e[1] - r.top))}px`; }
 };
 /* Asa: estirar agranda, rodear gira */
 { const a = $('asa'); let g;
