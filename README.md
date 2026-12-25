@@ -46,3 +46,9 @@ Cuerpos, prendas, peinados y cejas derivados de MakeHuman (CC0). 3D con three.js
 Probar: `npx http-server . -p 8080`
 
 La ilustración y los tatuajes son obra de DharkzTattoo. Tipografías: Grenze Gotisch, Anton, Bowlby One, Chakra Petch y Hanken Grotesk (licencia OFL).
+
+## Reacciones y prueba desde la cita
+
+- **Reacciones** (`modo/reposo.js`, gestos `gusta…`): al estrenar un tatuaje o un peinado, el personaje se mira, asiente y sonríe. Son solo código, sin archivos extra. Cualquier toque las corta y con «movimiento reducido» no aparecen.
+- **Imagen en la cita**: es opcional. Vive en `sessionStorage` (`dharkz-cita-img`) y no se sube a ningún servidor. «Probarla en 3D» abre `modo/index.html#cita`; allí, «Listo» guarda la prueba (`dharkz-cita-3d`) y vuelve a la cita con zona y tamaño contestados.
+- WhatsApp no permite adjuntar archivos desde un enlace: el cliente envía su imagen y su ficha 3D en el chat.

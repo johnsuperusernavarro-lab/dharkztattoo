@@ -204,16 +204,25 @@ $('horas').innerHTML = HORAS.map(d => op('radio', 'hora', d)).join('');
 const LS = 'dharkz-cita-3';
 let S = { paso: 0, temas: [], idea: '', zona: '', tamano: '', dia: '', hora: '', nombre: '' };
 try { S = { ...S, ...JSON.parse(sessionStorage.getItem(LS)) }; } catch {}
+/* Imagen propia (opcional) y su prueba en 3D. Viven solo en esta pestaña: nada se sube a ningún servidor. */
+const IMG = 'dharkz-cita-img', TRES = 'dharkz-cita-3d', saca = k => { try { return JSON.parse(sessionStorage.getItem(k)); } catch { return null; } };
+let img = null, prueba = null, llegada = -1;
+function traeImagen() {
+  img = saca(IMG); prueba = saca(TRES); if (!img || prueba?.img !== img.id) prueba = null; if (!prueba?.nueva) return false;
+  delete prueba.nueva; prueba.medida = prueba.medida.replace(/ /g, '\u00a0'); try { sessionStorage.setItem(TRES, JSON.stringify(prueba)); } catch {}
+  S.zona = zonaDe(prueba.zona) || S.zona; S.tamano = TAMANOS[prueba.cm <= 5 ? 0 : prueba.cm <= 12 ? 1 : prueba.cm <= 25 ? 2 : 3][0];
+  const f = FALTA.findIndex(f => f()); S.paso = llegada = f < 0 ? 4 : f; return true;
+}
 const form = $('form'), pasos = $$('.paso', form), pestanas = $$('#pasos li');
 const FALTA = [
-  () => !S.temas.length && !S.idea.trim() && !P.length && 'Toca al menos una opción. Si no tienes clara la idea, elige «Ayúdenme con la idea».',
+  () => !S.temas.length && !S.idea.trim() && !P.length && !img && 'Toca al menos una opción. Si no tienes clara la idea, elige «Ayúdenme con la idea».',
   () => !S.zona && 'Elige una zona, o «Aún no lo sé».',
   () => !S.tamano && 'Elige un tamaño aproximado.',
   () => !(S.dia && S.hora) && 'Elige días y horario. «Cualquiera» también vale.'
 ];
 const cuando = () => S.dia === 'Cualquiera' && S.hora === 'Cualquiera' ? 'Cualquier día y hora'
   : `${S.dia === 'Cualquiera' ? 'Cualquier día' : S.dia}, ${{ 'Mañana': 'en la mañana', 'Tarde': 'en la tarde', 'Cualquiera': 'a cualquier hora' }[S.hora]}`;
-const ideas = () => [...P.map(k => ITEMS[k].nombre), ...S.temas];
+const ideas = () => [...(img ? ['Mi imagen'] : []), ...P.map(k => ITEMS[k].nombre), ...S.temas];
 const RESPUESTA = [
   () => { const l = ideas(); return l.length ? l[0] + (l.length > 1 ? ` +${l.length - 1}` : '') : S.idea.trim(); },
   () => S.zona, () => S.tamano, () => S.dia && S.hora ? (S.dia === 'Cualquiera' ? 'Cualquier día' : S.dia) : ''
@@ -223,7 +232,9 @@ function mensaje() {
   return [`Hola${n ? `, soy ${n}` : ''}. Quiero pedir una cita.`, '',
     S.temas.length && `Idea: ${S.temas.join(', ')}`, S.idea.trim() && `Detalle: ${S.idea.trim()}`,
     P.length && `Referencias: ${P.map(k => ITEMS[k].nombre + (ITEMS[k].tipo === 'estilo' ? ' (estilo)' : ' (trabajo del estudio)')).join(', ')}`,
-    `Zona: ${S.zona}`, t && `Tamaño: ${t[0]} (${t[1].toLowerCase()})`, `Prefiero: ${cuando()}`].filter((l, i) => l || i === 1).join('\n');
+    img && 'Imagen: tengo una referencia propia, la adjunto en este chat.',
+    prueba && `Probado en 3D: ${prueba.nombre ? prueba.nombre + ', ' : ''}${prueba.lugar}, ${prueba.medida}`,
+    `Zona: ${S.zona}`, t && `Tamaño: ${t[0]} (${t[1].toLowerCase()})`, `Prefiero: ${cuando()}`, prueba?.enlace && `\nVer en 3D: ${prueba.enlace}`].filter((l, i) => l || i === 1).join('\n');
 }
 /* El cuerpo es el mismo mapa del Modo Tatuarse. Si no carga, quedan los botones con los nombres. */
 let mapa = null;
@@ -241,7 +252,16 @@ const limpio = t => t.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>':
 function pintarBoleto() {
   const t = TAMANOS.find(x => x[0] === S.tamano), atras = mapa && !Object.keys(mapa.frente).some(z => zonaDe(z) === S.zona);
   const filas = [['Idea', [...ideas(), S.idea.trim()].filter(Boolean).join(', ')], ['Zona', S.zona], ['Tamaño', `${t[0]}, ${t[1].toLowerCase()}`], ['Cuándo', cuando()]];
-  $('boleto').innerHTML = `<div class="b-fig">${mapa ? figura(atras && S.zona !== 'Aún no lo sé' ? 'espalda' : 'frente') : ''}</div><dl>${filas.map(([a, b]) => `<div><dt>${a}</dt><dd>${limpio(b)}</dd></div>`).join('')}</dl><i class="b-flor"></i>`;
+  if (prueba) filas.splice(3, 0, ['Probado en 3D', `${prueba.lugar}, ${prueba.medida}`]);
+  $('boleto').innerHTML = `<div class="b-fig">${prueba ? `<img src="${prueba.mini}" alt="Tu tatuaje probado en 3D">` : mapa ? figura(atras && S.zona !== 'Aún no lo sé' ? 'espalda' : 'frente') : ''}</div><dl>${filas.map(([a, b]) => `<div><dt>${a}</dt><dd>${limpio(b)}</dd></div>`).join('')}</dl><i class="b-flor"></i>`;
+}
+function pintaImagen() {
+  $('img-sube').hidden = !!img; $('img-mia').hidden = !img; $('adjunta').hidden = !img; $('ficha-3d').hidden = !prueba?.ficha; $('img-3d').hidden = !D.modoTatuarse;
+  $('vuelta').hidden = !prueba || S.paso !== llegada; if (S.paso !== llegada) llegada = -1; if (!img) return;
+  if (prueba && !$('vuelta').hidden) $('vuelta').innerHTML = `<img src="${prueba.mini}" alt=""><p><b>Así te queda</b>${limpio(prueba.lugar)}, ${limpio(prueba.medida)}. Zona y tamaño ya están listos.</p>`;
+  const v = prueba ? prueba.mini : img.src; if ($('img-ver').src !== v) $('img-ver').src = v;
+  $('img-texto').textContent = prueba ? `${prueba.lugar}, ${prueba.medida}` : 'Mira cómo te queda antes de pedir la cita.';
+  $('img-3d').textContent = prueba ? 'Ajustarla en 3D' : 'Probarla en 3D'; $('img-3d').href = `${D.modoTatuarse}index.html#cita`;
 }
 let antes = S.paso;
 function pintar(foco) {
@@ -260,7 +280,7 @@ function pintar(foco) {
   $$('input[type=radio]', form).forEach(r => { r.checked = S[r.name] === r.value; });
   $$('#temas input').forEach(c => { c.checked = S.temas.includes(c.value); });
   $$('#mapa path').forEach(p => p.classList.toggle('si', !!S.zona && p.dataset.zona === S.zona));
-  $('refs').hidden = !P.length;
+  $('refs').hidden = !P.length; pintaImagen();
   $('refs-lista').innerHTML = P.map(k => `<li><img src="${ITEMS[k].mini}" alt="">${ITEMS[k].nombre}<button type="button" class="quitar" data-k="${k}" aria-label="Quitar ${ITEMS[k].nombre}">×</button></li>`).join('');
   $('atras').hidden = S.paso === 0; $('continuar').hidden = S.paso === 4; $('wa').hidden = S.paso !== 4;
   $('empezar').textContent = S.paso === 4 ? 'Revisar y enviar' : S.paso || !FALTA[0]() ? 'Seguir con mi cita' : 'Empezar';
@@ -283,6 +303,29 @@ form.addEventListener('input', e => {
   if (S.paso < 4) { pestanas[S.paso].classList.toggle('hecho', !FALTA[S.paso]()); pestanas[S.paso].querySelector('b').textContent = RESPUESTA[S.paso]() || ''; }
   if (c.name === 'zona') $$('#mapa path').forEach(p => p.classList.toggle('si', p.dataset.zona === S.zona));
   guardar();
+});
+const errIdea = t => { pasos[0].querySelector('.error').textContent = t; };
+$('img-sube').addEventListener('click', () => $('img-archivo').click());
+$('img-archivo').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return; errIdea('');
+  if (!['image/png', 'image/jpeg', 'image/webp'].includes(f.type)) return errIdea('Ese archivo no sirve. Usa una imagen PNG, JPG o WebP.');
+  if (f.size > 15e6) return errIdea('La imagen pesa más de 15 MB. Prueba con una más ligera.');
+  const url = URL.createObjectURL(f);
+  try {
+    const i = new Image(); i.src = url; await i.decode();
+    const k = Math.min(1, 1000 / Math.max(i.naturalWidth, i.naturalHeight)), c = document.createElement('canvas'), x = c.getContext('2d');
+    c.width = Math.max(1, i.naturalWidth * k); c.height = Math.max(1, i.naturalHeight * k); x.drawImage(i, 0, 0, c.width, c.height);
+    let src = c.toDataURL('image/webp', .85);
+    if (!src.startsWith('data:image/webp')) { x.globalCompositeOperation = 'destination-over'; x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); src = c.toDataURL('image/jpeg', .85); }   // Safari no escribe WebP
+    const n = { id: 'c' + Date.now().toString(36), nombre: 'Mi imagen', src };
+    sessionStorage.removeItem(TRES); sessionStorage.setItem(IMG, JSON.stringify(n)); img = n; prueba = null; pintar(); $('img-mia').scrollIntoView({ block: 'nearest' }); $('img-3d').focus({ preventScroll: true });
+  } catch { errIdea('No se pudo abrir esa imagen. Prueba con otra, o adjúntala después en el chat.'); } finally { URL.revokeObjectURL(url); }
+});
+$('img-quitar').addEventListener('click', () => { try { sessionStorage.removeItem(IMG); sessionStorage.removeItem(TRES); } catch {} img = prueba = null; pintar(); $('img-sube').focus({ preventScroll: true }); });
+$('ficha-3d').addEventListener('click', async () => {
+  const f = new File([await (await fetch(prueba.ficha)).blob()], `${prueba.folio}.jpg`, { type: 'image/jpeg' });
+  if (chico.matches && navigator.canShare?.({ files: [f] })) return navigator.share({ files: [f] }).catch(() => {});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
 });
 /* Al tocar una respuesta única se ve marcada y pasa a la siguiente. Con teclado no: ahí se usa Continuar. */
 let salto;
@@ -348,6 +391,8 @@ $$('main h2').forEach((t, i) => recorta(t, i * 4));
 const mira = new IntersectionObserver(l => l.forEach(e => { if (e.isIntersecting) { e.target.classList.add('vivo'); mira.unobserve(e.target); } }), { threshold: .15 });
 $$('main h2, #muro li, .cita-aqui, .firma').forEach(e => mira.observe(e));
 
-elegir(0); pintarPlancha(); pintar(); leer();
+const vuelve = traeImagen();
+elegir(0); pintarPlancha(); pintar(); leer(); if (vuelve && chico.matches) abrirCita();
+addEventListener('pageshow', e => { if (e.persisted) { traeImagen(); pintar(); } });
 if (location.hash.length > 1) { const h = document.getElementById(location.hash.slice(1)); h && requestAnimationFrame(() => h.scrollIntoView({ behavior: 'instant' })); }
 }

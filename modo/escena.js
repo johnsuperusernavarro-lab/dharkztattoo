@@ -21,7 +21,7 @@ export function crearEscena(lienzo, malla, avisos) {
   const at = (n, a, d) => { const b = new T.BufferAttribute(a, d); b.setUsage(T.DynamicDrawUsage); geo.setAttribute(n, b); return b; };
   const aP = at('position', P, 3), aN = at('normal', N, 3), aO = at('oclusion', new Float32Array(malla.N), 1), aR = at('cubre', new Float32Array(malla.N), 1), aPar = at('parpado', new Float32Array(malla.N * 3), 3), aH = at('hueso', new Uint8Array(malla.N * 4), 4), aW = at('peso', new Float32Array(malla.N * 4), 4), aZ = at('zona', new Float32Array(malla.N), 1);
   geo.setIndex(new T.BufferAttribute(malla.I, 1)); geo.boundingSphere = new T.Sphere(V(0, 90, 0), 150);
-  const reposo = crearReposo(), U = { brillo: { value: 0 }, H: { value: reposo.H }, cierre: { value: .2 } };
+  const reposo = crearReposo(), U = { brillo: { value: 0 }, H: { value: reposo.H }, cierre: { value: .2 }, sonrisa: { value: 0 }, boca: { value: new T.Vector3(2.4, 1e4, 0) } };
   /* Todas las mallas (piel, tinta, tela, pelo, ojos) se doblan con los mismos huesos */
   function conHuesos(s) {
     s.uniforms.H = U.H;
@@ -36,11 +36,14 @@ export function crearEscena(lienzo, malla, avisos) {
     float ru(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}`;
   const piel = new T.MeshStandardMaterial({ color: '#d29f78', roughness: .56 });
   piel.onBeforeCompile = s => {
-    s.uniforms.brillo = U.brillo; s.uniforms.cierre = U.cierre; conHuesos(s);
+    s.uniforms.brillo = U.brillo; s.uniforms.cierre = U.cierre; s.uniforms.sonrisa = U.sonrisa; s.uniforms.boca = U.boca; conHuesos(s);
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
-      attribute float oclusion,cubre,zona;attribute vec3 parpado;uniform float cierre;varying float vO,vR,vZ;varying vec3 vL;`)
+      attribute float oclusion,cubre,zona;attribute vec3 parpado;uniform float cierre,sonrisa;uniform vec3 boca;varying float vO,vR,vZ;varying vec3 vL;`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
-      vO=oclusion;vR=cubre;vZ=zona;vL=position;transformed+=parpado*cierre;`);
+      vO=oclusion;vR=cubre;vZ=zona;vL=position;transformed+=parpado*cierre;
+      if(sonrisa>.001&&position.z>boca.z){                                 // sonrisa: suben las comisuras y un poco las mejillas
+        vec2 dc=vec2(abs(position.x)-boca.x,position.y-boca.y),dm=dc-vec2(1.3,2.);float la=sign(position.x),co=exp(-dot(dc,dc)/1.5),me=exp(-dot(dm,dm)/2.2);
+        transformed+=sonrisa*(vec3(la*.3,.5,-.12)*co+vec3(la*.05,.16,.2)*me);}`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
       varying float vO,vR,vZ;varying vec3 vL;uniform float brillo;${RUIDO}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
@@ -155,7 +158,7 @@ export function crearEscena(lienzo, malla, avisos) {
   function pasa(ms, f, espera = 0) { if (quieto.matches) { f(1); pedir(); return Promise.resolve(); } return new Promise(fin => { pasos.add({ t0: performance.now() + espera, ms, f, fin }); f(0); pedir(); }); }
   function sellar(m, espera) { const u = m.material.userData.u.sello, n = m.userData.pase = (m.userData.pase || 0) + 1; pasa(950, k => { if (m.userData.pase === n) u.value = k; }, espera); }
   function tatuajes(l, sel) {
-    if (sel != null) despertar(); lista = l; elegido = sel; const vivos = new Set(l.map(t => t.id));
+    if (acto?.t && !l.includes(acto.t)) corta(false); if (sel != null) despertar(); lista = l; elegido = sel; const vivos = new Set(l.map(t => t.id));
     for (const [id, m] of tintas) if (!vivos.has(id)) { tintas.delete(id); m.material.userData.u.marca.value = 0; m.userData.pase = -1; pasa(260, k => { m.material.userData.u.sello.value = .5 * (1 - k); }).then(() => { escena.remove(m); m.geometry.dispose(); m.material.dispose(); }); }
     l.forEach((t, i) => { const m = tintas.get(t.id), otro = m && m.userData.d !== t.d.id; envolverUno(t, i); const n = tintas.get(t.id); n.userData.d = t.d.id; if (!m) sellar(n, 330); else if (otro) sellar(n, 120); }); pedir();
   }
@@ -176,7 +179,7 @@ export function crearEscena(lienzo, malla, avisos) {
       for (let i = 0; i < P.length; i++) P[i] = de[i] + (c.P[i] - de[i]) * k; normales(malla, P, N); aP.needsUpdate = aN.needsUpdate = true;
       // si cambia de prenda, la nueva viaja pegada a la piel mientras el cuerpo se transforma
       if (deG) for (let i = 0; i < n * 3; i++) aG.array[i] = deG[i] + (c.G[i] - deG[i]) * k; else for (let i = 0; i < n; i++) for (let q = 0; q < 3; q++) { const v = ropa.cerca[i] * 3 + q; aG.array[i * 3 + q] = c.G[i * 3 + q] + P[v] - c.P[v]; }
-      aG.needsUpdate = true; G.computeVertexNormals(); J = Jd ? Jn.map((a, i) => Array.isArray(a) ? a.map((x, q) => Jd[i][q] + (x - Jd[i][q]) * k) : Jd[i] + (a - Jd[i]) * k) : Jn; reposo.articulaciones(J);
+      aG.needsUpdate = true; G.computeVertexNormals(); J = Jd ? Jn.map((a, i) => Array.isArray(a) ? a.map((x, q) => Jd[i][q] + (x - Jd[i][q]) * k) : Jd[i] + (a - Jd[i]) * k) : Jn; reposo.articulaciones(J); U.boca.value.set(J[9][0] * .86, J[9][1] - J[9][0] * 2.3, J[9][2] - 4);
       ojos.forEach((m, i) => { const o = J[9 + i], r = J[11] * .99, p = m.geometry.attributes.position; for (let q = 0; q < p.array.length; q++) p.array[q] = m.userData.b[q] * r + o[q % 3]; p.needsUpdate = true; });
       Object.values(melena).forEach(acomodar); lista.forEach(envolverUno); pedir();
     };
@@ -192,18 +195,43 @@ export function crearEscena(lienzo, malla, avisos) {
   cargarHuesos(malla).then(h => { aH.array.set(h.I); aW.array.set(h.K); aPar.array.set(h.parpado); aH.needsUpdate = aW.needsUpdate = aPar.needsUpdate = true; pesosPrenda(); lista.forEach(envolverUno); conPesos = true; pedir(); }).catch(() => { });
 
   // Reposo: se anima solo cuando nadie está trabajando sobre el cuerpo
-  const ESPERA = 5000; let actividad = performance.now(), prueba = null;
+  const ESPERA = 5000; let actividad = performance.now(), prueba = null, acto = null;
   const vivo = () => reposo.fuerza > .03;
   function despertar() { actividad = performance.now(); pedir(); }
-  function quietoYa() { reposo.fuerza = 0; reposo.poner(0); U.cierre.value = .2; }
+  function quietoYa() { U.sonrisa.value = 0; reposo.fuerza = 0; reposo.poner(0); U.cierre.value = .2; }
   function animar(ahora, dt) {
     const libre = conPesos && !quieto.matches && !document.hidden && !pausa, toca = !gesto && !arrastreAsa && (elegido == null ? ahora - actividad > 900 : ahora - actividad > ESPERA), antes = vivo();
-    const lejos = Math.min(1, Math.max(.35, cam.position.distanceTo(control.target) / 260)), meta = prueba ?? (libre && toca ? lejos : 0), f = reposo.fuerza;
-    reposo.fuerza = meta > f ? Math.min(meta, f + dt * .9) : Math.max(meta, f - dt * 5); reposo.poner(ahora / 1000); U.cierre.value = Math.max(.2, reposo.cierre);   // párpado relajado
+    const lejos = Math.min(1, Math.max(.35, cam.position.distanceTo(control.target) / 260)), enActo = libre && acto?.en, meta = prueba ?? (enActo ? 1 : libre && toca ? lejos : 0), f = reposo.fuerza;
+    reposo.fuerza = meta > f ? Math.min(meta, f + dt * (enActo ? 3.2 : .9)) : Math.max(meta, f - dt * 5); reposo.poner(ahora / 1000); U.sonrisa.value = reposo.sonrisa; U.cierre.value = Math.max(.2 + .16 * reposo.sonrisa, reposo.cierre);   // párpado relajado
     if (antes !== vivo()) for (const [id, m] of tintas) m.material.userData.u.marca.value = id === elegido && !vivo() ? 1 : 0;
     return libre || reposo.fuerza > 0;
   }
   let arrastreAsa = false, pausa = false;
+
+  /* Reacción: la cámara se abre para ver cara y tatuaje, el personaje asiente y la cámara vuelve.
+     Cualquier toque la corta: nunca hace esperar a quien quiere seguir ajustando. */
+  let propio = false;
+  const vuela = f => { propio = true; f(); propio = false; };
+  function reacciona(n, { t = null, espera = 0, camara = false } = {}) {
+    corta(false); if (quieto.matches || !conPesos) return;
+    const a = acto = { t, n, camara, en: false, nace: performance.now() };
+    a.reloj = setTimeout(() => {
+      if (acto !== a || t && !lista.includes(t) || pausa || document.hidden || gesto || arrastreAsa) { if (acto === a) acto = null; return; }
+      a.en = true; if (camara) vuela(() => encuadra(t)); reposo.pide(n, true); pedir();
+      if (t && melena.pelo?.m && !/^(cabeza|cuello)/.test(malla.zonaDe(t.t))) melena.pelo.m.visible = true;
+      a.reloj = setTimeout(() => { if (acto === a) corta(true); }, reposo.dura(n) + 60);
+    }, espera);
+  }
+  function corta(volver, ms = 620) {
+    const a = acto; if (!a) return false; acto = null; clearTimeout(a.reloj); if (!a.en) return false;
+    reposo.corta(); if (melena.pelo?.m) melena.pelo.m.visible = !apartado; despertar();
+    if (volver && a.camara && lista.includes(a.t)) vuela(() => enfoca(a.t, malla.zonaDe(a.t.t), ms));
+    return a.camara;
+  }
+  function encuadra(t) {                                 // de la cabeza al tatuaje, en tres cuartos
+    const o = marco(malla, P, N, t), [x, y] = o.p, atras = o.n[2] < -.45, techo = alto + 15, suelo = Math.min(y - medidas(t)[1] / 2 - 22, techo - 82), brazo = /brazo|mano/.test(malla.zonaDe(t.t));
+    volar(V(x * .22, (techo + suelo) / 2, 0), atras ? [.62, .06, -.78] : [(Math.sign(x) || 1) * (Math.abs(x) > 6 ? .34 : .2), .04, .94], encaja(brazo ? 92 : 64, techo - suelo), 760);
+  }
 
   // Zona resaltada
   let pulso = 0;
@@ -236,6 +264,7 @@ export function crearEscena(lienzo, malla, avisos) {
   }
   const pantalla = p => { const v = V(...p).project(cam), r = lienzo.getBoundingClientRect(); return [(v.x + 1) / 2 * r.width + r.left, (1 - v.y) / 2 * r.height + r.top]; };
   lienzo.addEventListener('pointerdown', e => {
+    if (corta(true, 380)) { dedos.set(e.pointerId, 1); e.stopImmediatePropagation(); return; }   // el toque solo cierra la reacción
     dedos.set(e.pointerId, 1); vuelo = null; if (elegido != null) despertar();
     if (dedos.size > 1) { if (gesto?.mueve) avisos.alSoltar(); gesto = null; control.enabled = true; return; }
     if (e.button) return;
@@ -267,6 +296,7 @@ export function crearEscena(lienzo, malla, avisos) {
   control.addEventListener('change', () => { const t = control.target; t.x = Math.max(-60, Math.min(60, t.x)); t.y = Math.max(0, Math.min(alto, t.y)); t.z = Math.max(-20, Math.min(20, t.z)); pedir(); });
   const encaja = (w, h, asp = cam.aspect) => Math.max(h / 2 / TAN, w / 2 / TAN / asp);
   function volar(blanco, dir, dist, ms = 650) {
+    if (!propio) corta(false);
     const o0 = control.target.clone(), r0 = cam.position.clone().sub(o0), esf = v => [v.length(), Math.atan2(v.x, v.z), Math.asin(Math.max(-1, Math.min(1, v.y / v.length())))];
     const a = esf(r0), b = esf(V(...dir)); b[0] = dist; let g = b[1] - a[1]; g = Math.atan2(Math.sin(g), Math.cos(g));
     vuelo = { ms, t0: performance.now(), f: k => { const d = a[0] + (b[0] - a[0]) * k, y = a[1] + g * k, x = a[2] + (b[2] - a[2]) * k; control.target.lerpVectors(o0, blanco, k); cam.position.set(d * Math.cos(x) * Math.sin(y), d * Math.sin(x), d * Math.cos(x) * Math.cos(y)).add(control.target); } };
@@ -275,23 +305,33 @@ export function crearEscena(lienzo, malla, avisos) {
   const completo = asp => encaja(Math.max(100, alto * .62), alto * 1.27, asp);
   const VISTAS = { frente: [0, .02, 1], espalda: [0, .02, -1], izquierda: [1, .02, 0], derecha: [-1, .02, 0] };
   const base = z => z.replace(/-(izq|der)$/, '');
+  function enfoca(k, zona, ms) {                         // mira de frente el punto elegido
+    const o = marco(malla, P, N, k), v = malla.info.zonas[zona].vista, d = o.n.map((x, i) => x * .75 + v[i] * .25); d[1] = Math.max(-.35, Math.min(.6, d[1]));
+    volar(V(...o.p), d, DIST[base(zona)] * Math.max(1, .8 / cam.aspect), ms);
+  }
   const tapaPelo = t => /^(cabeza|cuello|espalda$|hombro|pecho)/.test(malla.zonaDe(t.t));
   document.addEventListener('visibilitychange', () => pedir());
   const api = {
-    decorar, pide(n) { reposo.pide(n); }, set pausa(v) { pausa = v; despertar(); },
-    entrada() { const c = completo(); if (quieto.matches) return; control.target.set(0, alto * .55, 0); cam.position.set(-c * 1.15, alto * .75, c * .7); volar(V(0, alto * .48, 0), [.28, .03, .96], c, 1300); },
+    decorar, pide(n) { reposo.pide(n); }, set pausa(v) { if (v) corta(true, 0); pausa = v; despertar(); },
+    entrada() { const c = completo(); if (quieto.matches) return; control.target.set(0, alto * .55, 0); cam.position.set(-c * 1.15, alto * .75, c * .7); volar(V(0, alto * .48, 0), [.28, .03, .96], c, 1300); reacciona('saluda', { espera: 1100 }); },
     giro(w, h, a, paño) { sombra.visible = false; tela.color.set(paño); reposo.fuerza = 1; reposo.poner(.6); U.cierre.value = .2; return api.foto(w, h, a); },
     tapaPelo,
-    malla, P, N, pantalla, golpe, despertar, apartar, ponerPelo, asaEnUso(v) { arrastreAsa = v; despertar(); }, get vivo() { return vivo(); },
+    malla, P, N, pantalla, golpe, despertar, apartar, ponerPelo, asaEnUso(v) { if (v) corta(false); arrastreAsa = v; despertar(); }, get vivo() { return vivo(); },
     colorPelo(c) { colorPelo.set(c); for (const v of Object.values(melena)) v.m?.material.color.set(c); pedir(); }, probar(f, t) { prueba = f; if (t != null) { reposo.fuerza = f; } pedir(); }, ponerCuerpo, resaltar, tatuajes, medidas,
     ponerTono(c) { piel.color.set(c); pedir(); },
     vista(n) { volar(V(0, alto * .48, 0), VISTAS[n], completo()); },
     girarVista(n) { volar(control.target.clone(), VISTAS[n], cam.position.distanceTo(control.target)); },
     acercar(k) { const r = cam.position.clone().sub(control.target); volar(control.target.clone(), r.toArray(), Math.max(42, Math.min(completo() * 1.1, r.length() * k))); },
-    enfocar(k, zona) {                                   // mira de frente el punto elegido
-      const o = marco(malla, P, N, k), v = malla.info.zonas[zona].vista, d = o.n.map((x, i) => x * .75 + v[i] * .25); d[1] = Math.max(-.35, Math.min(.6, d[1]));
-      volar(V(...o.p), d, DIST[base(zona)] * Math.max(1, .8 / cam.aspect));
+    enfocar: (k, zona) => enfoca(k, zona),
+    /* Estrena tatuaje: espera a que la tinta termine de asentarse */
+    estrena(t, n) { if (!reposo.gustos.includes(n)) reposo.gustos.push(n); reacciona(n, { t, espera: 1380, camara: true }); },
+    /* Estrena peinado: asiente donde esté; si la cara no se ve, la cámara la busca y se queda */
+    peina() {
+      const r = lienzo.getBoundingClientRect(), [x, y] = pantalla([0, J[9][1], J[9][2]]); if (!(x > r.left && x < r.right && y > r.top && y < r.bottom)) volar(V(0, alto * .86, 0), [.2, .03, .97], encaja(50, alto * .4), 600);
+      reacciona('gustaPelo', { espera: 420 });
     },
+    /* Lo llama el panel. Se ignora el mismo clic que la provocó */
+    interrumpe() { if (acto && performance.now() - acto.nace > 150) corta(true, 380); },
     asa(t) {                                             // esquina para agrandar y girar
       const o = marco(malla, P, N, t), [w, h] = medidas(t), hacia = V(...o.p).sub(cam.position).normalize(), c = pantalla(o.p);
       const e = pantalla(o.p.map((q, i) => q + (o.x[i] * w - o.y[i] * h) * .54)); let dx = e[0] - c[0], dy = e[1] - c[1]; const l = Math.hypot(dx, dy) || 1, m = Math.max(46, l) / l;
@@ -319,7 +359,7 @@ export function crearEscena(lienzo, malla, avisos) {
   function pedir() { sucio = true; agenda(); }
   let reloj = performance.now(), lento = 0, escala = Math.min(devicePixelRatio || 1, 2), previo = 0;
   function cuadro(ahora) {
-    pendiente = false; if (!vuelo && !gesto && !arrastreAsa && !mueve && !pasos.size && ahora - reloj < 30) return agenda();   // en reposo bastan 30 cuadros por segundo
+    pendiente = false; if (!vuelo && !gesto && !acto?.en && !arrastreAsa && !mueve && !pasos.size && ahora - reloj < 30) return agenda();   // en reposo bastan 30 cuadros por segundo
     const lapso = Math.min(.1, (ahora - reloj) / 1000), sigue = animar(ahora, lapso), toca = sucio || reposo.fuerza > 0; reloj = ahora; sucio = false; if (sigue) agenda();
     for (const p of pasos) { const k = Math.min(1, Math.max(0, (performance.now() - p.t0) / p.ms)); p.f(k); if (k === 1) { pasos.delete(p); p.fin(); } } if (pasos.size) pedir();
     if (vuelo) { const k = Math.min(1, (performance.now() - vuelo.t0) / vuelo.ms); vuelo.f(1 - (1 - k) ** 3); if (k === 1) vuelo = null; pedir(); }

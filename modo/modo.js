@@ -48,7 +48,7 @@ async function restaurar(txt, animar = true) {
 }
 const mover = (de, a) => async () => { if (!de().length) return; a().push(foto); await restaurar(de().pop()); guardar(); pintar(); };
 $('deshacer').onclick = mover(() => pasado, () => futuro); $('rehacer').onclick = mover(() => futuro, () => pasado);
-for (const ev of ['input', 'click']) document.querySelector('.panel').addEventListener(ev, () => E?.despertar());
+for (const ev of ['input', 'click']) document.querySelector('.panel').addEventListener(ev, () => { E?.despertar(); E?.interrumpe(); });
 addEventListener('keydown', e => {
   if (e.target.closest('input[type=text],input[type=search],textarea,dialog')) return; const k = e.key.toLowerCase();
   if ((e.ctrlKey || e.metaKey) && k === 'z') { e.preventDefault(); $(e.shiftKey ? 'rehacer' : 'deshacer').click(); }
@@ -75,7 +75,7 @@ function golpe(x, y, espera = 0) {
   if (calma.matches || !E) return; const g = document.createElement('i'); g.className = 'golpe'; g.style.left = x; g.style.top = y; $('escena').append(g);
   g.animate([{ scale: .1, rotate: '-30deg', opacity: 1 }, { scale: 1, rotate: '6deg', opacity: 1, offset: .45 }, { scale: 1.25, rotate: '14deg', opacity: 0 }], { duration: 380, delay: espera, fill: 'both', easing: 'cubic-bezier(.2,.9,.3,1)' }).finished.finally(() => g.remove());
 }
-const GESTO = z => z.endsWith('-izq') && /brazo|mano|hombro/.test(z) ? 'miraIzq' : /brazo|mano|hombro/.test(z) ? 'miraDer' : /espalda|cabeza|cuello/.test(z) ? 'alrededor' : 'abajo';
+const GUSTA = z => /brazo|mano|hombro/.test(z) ? (z.endsWith('-izq') ? 'gustaIzq' : 'gustaDer') : /espalda|pantorrilla/.test(z) ? 'gustaEspalda' : /cabeza|cuello/.test(z) ? 'gustaPelo' : /muslo|espinilla|pie/.test(z) ? 'gustaPierna' : 'gustaTorso';
 
 function limites(t) { const [, w, h] = ZONAS[base(t.zona)], a = t.dd.asp; return Math.max(3, Math.floor(2 * Math.min(a >= 1 ? w : w / a, a >= 1 ? h * a : h)) / 2); }
 const arriba = z => malla.info.zonas[z].arriba;
@@ -92,7 +92,7 @@ async function elegir(id, im) {
   if (t) { t.d = id; t.dd = dd; t.cm = Math.min(t.cm, limites(t)); dibujaTats(); anotar(); return pista('Diseño cambiado, en el mismo lugar.', 2500); }
   if (S.tats.length >= 8) return pista('Ya hay ocho tatuajes. Quita uno para añadir otro.');
   const c = datosDe(id), z = zona || c.zona || 'antebrazo-izq', n = { id: siguiente(), d: id, dd, cm: c.cm || 12, esp: false, a: 0, b: 1 };
-  ponerEn(n, punto && zona === z ? punto : malla.inicio(z), z); S.tats.push(n); escoge(n.id); anotar(); ficha('ajustar'); E?.enfocar(n, z); E?.pide(GESTO(z)); pista(E ? 'Arrástralo para acomodarlo.' : 'Cambia el tamaño y el giro aquí, o el lugar en «Lugar».');
+  ponerEn(n, punto && zona === z ? punto : malla.inicio(z), z); S.tats.push(n); escoge(n.id); anotar(); ficha('ajustar'); E?.enfocar(n, z); E?.estrena(vista(n), GUSTA(z)); pista(E ? deCita ? 'Acomódalo y toca «Listo» para volver a tu cita.' : 'Arrástralo para acomodarlo.' : 'Cambia el tamaño y el giro aquí, o el lugar en «Lugar».');
 }
 function escoge(id) { sel = id; zona = punto = null; E?.resaltar(null); dibujaTats(); pintar(); }
 function irAZona(z, p = null) {
@@ -190,7 +190,7 @@ function pintaCuerpo() {
 $('p-cuerpo').onclick = async e => {
   const b = e.target.closest('[data-c]'); if (!b || !malla) return; const { c, k } = b.dataset;
   if (c === 'tono') { S.tono = +k; E?.ponerTono(TONOS[S.tono]); if (sin3d) plano(); return anotar(); }
-  if (c === 'pelo' || c === 'color') { S[c] = c === 'color' ? +k : k; peinado(); E?.pide(c === 'pelo' ? 'cuello' : 'alrededor'); return anotar(); }
+  if (c === 'pelo' || c === 'color') { S[c] = c === 'color' ? +k : k; peinado(); E?.peina(); return anotar(); }
   if (c === 'sexo' && S.pelo === DE_SERIE[S.sexo]) S.pelo = DE_SERIE[k];
   S[c] = k; if (c === 'sexo') peinado(); E?.pide('hombros'); anotar(); const giros = S.tats.map(t => [t, angulo(t)]);
   if (await cuerpo(true)) {                            // mismo giro respecto al cuerpo nuevo
@@ -206,24 +206,43 @@ function pintar() {
 $('camara').onclick = e => { const b = e.target.closest('button'); if (!b || !E) return; b.dataset.z ? E.acercar(+b.dataset.z) : E.vista(b.dataset.v); };
 
 /* ---------- Imagen propia ---------- */
+/* Quien llega desde «Pide una cita» (#cita) trae su imagen y, al tocar Listo, vuelve con zona, tamaño y ficha */
+const CITA = 'dharkz-cita-', leeCita = k => { try { return JSON.parse(sessionStorage.getItem(CITA + k)); } catch { return null; } };
+const deCita = location.hash === '#cita' ? leeCita('img') : null;
 let cruda = null, lista = null;
 $('archivo').onchange = async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
   if (!['image/png', 'image/jpeg', 'image/webp'].includes(f.type)) return pista('Ese archivo no sirve. Usa una imagen PNG, JPG o WebP.');
   if (f.size > 15e6) return pista('La imagen pesa más de 15 MB. Prueba con una más ligera.');
   const url = URL.createObjectURL(f);
-  try {
-    const i = await imagen(url), k = Math.min(1, 1000 / Math.max(i.naturalWidth, i.naturalHeight)), c = document.createElement('canvas'); c.width = Math.max(1, i.naturalWidth * k); c.height = Math.max(1, i.naturalHeight * k); c.getContext('2d', { willReadFrequently: true }).drawImage(i, 0, 0, c.width, c.height);
-    const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let claro = 0; for (let j = 3; j < d.length; j += 4) if (d[j] < 200) claro++;
-    cruda = { c, nombre: f.name.replace(/\.\w+$/, '').slice(0, 40) || 'Mi imagen' }; const yaLimpia = claro > d.length / 4 * .05; $('quitar-fondo').checked = !yaLimpia; $('quitar-fondo').parentElement.hidden = yaLimpia; procesa(); $('previa').hidden = false; $('disenos').hidden = $('filtros').hidden = $('buscar').hidden = true; $('p-diseno').scrollTop = 0;
-  } catch { pista('No se pudo abrir esa imagen.'); } finally { URL.revokeObjectURL(url); }
+  try { abrePrevia(await imagen(url), f.name.replace(/\.\w+$/, '').slice(0, 40)); }
+  catch { pista('No se pudo abrir esa imagen.'); } finally { URL.revokeObjectURL(url); }
 };
+function abrePrevia(i, nombre, id) {
+    const k = Math.min(1, 1000 / Math.max(i.naturalWidth, i.naturalHeight)), c = document.createElement('canvas'); c.width = Math.max(1, i.naturalWidth * k); c.height = Math.max(1, i.naturalHeight * k); c.getContext('2d', { willReadFrequently: true }).drawImage(i, 0, 0, c.width, c.height);
+    const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let claro = 0; for (let j = 3; j < d.length; j += 4) if (d[j] < 200) claro++;
+    cruda = { c, id, nombre: nombre || 'Mi imagen' }; const yaLimpia = claro > d.length / 4 * .05; $('quitar-fondo').checked = !yaLimpia; $('quitar-fondo').parentElement.hidden = yaLimpia; procesa(); $('previa').hidden = false; $('disenos').hidden = $('filtros').hidden = $('buscar').hidden = true; $('p-diseno').scrollTop = 0;
+}
+/* Foto sobre piel o con sombras: el fondo cambia de tono, así que se estima por partes.
+   Devuelve null si el papel es parejo (un dibujo escaneado): ahí basta un solo tono. */
+function fondoLocal(d, w, h, papel) {
+  let borde = 0, parejo = 0; const mide = i => { borde++; if (Math.abs(Math.min(d[i], d[i + 1], d[i + 2]) - papel) < papel * .1) parejo++; };
+  for (let x = 0; x < w; x += 3) { mide(x * 4); mide(((h - 1) * w + x) * 4); } for (let y = 0; y < h; y += 3) { mide(y * w * 4); mide((y * w + w - 1) * 4); }
+  if (parejo > borde * .8) return null;
+  const n = 16, lado = Math.max(w, h) / n, gw = Math.ceil(w / lado), gh = Math.ceil(h / lado), casillas = Array.from({ length: gw * gh }, () => []);
+  for (let y = 0; y < h; y += 3) for (let x = 0; x < w; x += 3) { const i = (y * w + x) * 4; casillas[(y / lado | 0) * gw + (x / lado | 0)].push(Math.min(d[i], d[i + 1], d[i + 2])); }
+  let g = casillas.map(c => { c.sort((a, b) => a - b); return c[c.length * .8 | 0] || papel; });
+  const vecinos = f => { g = g.map((_, i) => { const x = i % gw, y = i / gw | 0, v = []; for (let b = -1; b < 2; b++) for (let a = -1; a < 2; a++) if (x + a >= 0 && x + a < gw && y + b >= 0 && y + b < gh) v.push(g[(y + b) * gw + x + a]); return f(v); }); };
+  vecinos(v => v.sort((a, b) => a - b)[v.length * .6 | 0]); vecinos(v => v.reduce((a, b) => a + b) / v.length); g = g.map(v => Math.max(v, papel * .4));
+  return (x, y) => { const a = Math.max(0, Math.min(gw - 1, x / lado - .5)), b = Math.max(0, Math.min(gh - 1, y / lado - .5)), i = a | 0, j = b | 0, I = Math.min(gw - 1, i + 1), J = Math.min(gh - 1, j + 1), u = a - i, v = b - j; return (g[j * gw + i] * (1 - u) + g[j * gw + I] * u) * (1 - v) + (g[J * gw + i] * (1 - u) + g[J * gw + I] * u) * v; };
+}
 function procesa() {
   const { width: w, height: h } = cruda.c, im = cruda.c.getContext('2d').getImageData(0, 0, w, h), d = im.data;
   if ($('quitar-fondo').checked) {                     // el papel es el tono claro más común; lo oscuro es tinta
     const H = new Uint32Array(256); for (let i = 0; i < d.length; i += 4) H[Math.min(d[i], d[i + 1], d[i + 2])]++;
     let papel = 255, mejor = 0; for (let v = 90; v < 256; v++) { const n = H[v] + (H[v - 1] || 0) + (H[v + 1] || 0); if (n > mejor) { mejor = n; papel = v; } }
-    for (let i = 0; i < d.length; i += 4) { const a = Math.max(0, Math.min(1, (papel * .93 - Math.min(d[i], d[i + 1], d[i + 2])) / (papel * .6))); if (a > 0) for (let q = 0; q < 3; q++) d[i + q] = Math.max(0, Math.min(255, (d[i + q] - papel * (1 - a)) / a)); d[i + 3] = Math.round(a * 255); }
+    const local = fondoLocal(d, w, h, papel), tope = local ? .84 : .93, global = papel;
+    for (let i = 0; i < d.length; i += 4) { const papel = local ? local(i / 4 % w, i / 4 / w | 0) : global, a = Math.max(0, Math.min(1, (papel * tope - Math.min(d[i], d[i + 1], d[i + 2])) / (papel * (local ? .45 : .6)))); if (a > 0) for (let q = 0; q < 3; q++) d[i + q] = Math.max(0, Math.min(255, (d[i + q] - papel * (1 - a)) / a)); d[i + 3] = Math.round(a * 255); }
   }
   let x0 = w, y0 = h, x1 = 0, y1 = 0; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > 25) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
   lista = null; const p = $('previa-img'); if (x1 <= x0 || y1 <= y0) { p.width = p.height = 1; $('usar-previa').disabled = true; return pista('No queda nada visible. Prueba sin quitar el fondo.'); }
@@ -232,7 +251,7 @@ function procesa() {
 $('quitar-fondo').onchange = procesa;
 const cierraPrevia = () => { $('previa').hidden = true; $('disenos').hidden = $('filtros').hidden = $('buscar').hidden = false; cruda = lista = null; };
 $('cerrar-previa').onclick = cierraPrevia;
-$('usar-previa').onclick = () => { if (!lista) return; const id = 'p' + Date.now().toString(36); propias.set(id, { nombre: cruda.nombre, estilo: 'Tu imagen', cm: 12, src: lista.toDataURL('image/webp', .85) }); cierraPrevia(); filtro = busco = $('buscar').value = ''; pintaDisenos(); elegir(id); };
+$('usar-previa').onclick = () => { if (!lista) return; const id = cruda.id || 'p' + Date.now().toString(36); listos.delete(id); propias.set(id, { nombre: cruda.nombre, estilo: 'Tu imagen', cm: 12, src: lista.toDataURL('image/webp', .85) }); cierraPrevia(); filtro = busco = $('buscar').value = ''; pintaDisenos(); elegir(id); };
 
 /* ---------- Sin 3D ---------- */
 function plano() {
@@ -275,8 +294,17 @@ async function hacerFicha() {
   tx('Referencia orientativa. Las medidas son aproximadas y el diseño final lo define el artista.', 560, H - 40, `400 20px ${B}`, '#4a4553', 890);
   return c;
 }
+const ponFolio = () => { const f = copia(); if (f !== folioDe) { folioDe = f; const az = crypto.getRandomValues(new Uint8Array(5)); folio = `MT-${new Date().getFullYear()}-${[...az].map(b => '23456789ABCDEFGHJKLMNPQRSTUVWXYZ'[b & 31]).join('')}`; } };
+async function vuelveACita() {
+  const t = S.tats.find(t => t.d === deCita.id) || actual() || S.tats.at(-1); ponFolio(); $('revisar').disabled = true; pista('Llevando tu prueba a la cita…', 0);
+  const c = await hacerFicha(), m = document.createElement('canvas'), x = m.getContext('2d'); m.width = m.height = 360; x.fillStyle = '#26222d'; x.fillRect(0, 0, 360, 360);
+  if (E) x.drawImage(E.foto(360, 360, 'angulo', vista(t)), 0, 0); else { const l = t.dd.lienzo, k = 320 / Math.max(l.width, l.height); x.fillStyle = '#fff'; x.fillRect(0, 0, 360, 360); x.drawImage(l, 180 - l.width * k / 2, 180 - l.height * k / 2, l.width * k, l.height * k); }
+  const r = { nueva: true, img: deCita.id, folio, zona: t.zona, lugar: nombreZona(t.zona), medida: textoMedida(t), cm: t.cm, nombre: t.d === deCita.id ? '' : datosDe(t.d).nombre, enlace: publico() ? enlace() : '', mini: m.toDataURL('image/jpeg', .85), ficha: c.toDataURL('image/jpeg', .88) };
+  const guarda = v => { try { sessionStorage.setItem(CITA + '3d', JSON.stringify(v)); return true; } catch { return false; } };
+  if (guarda(r) || guarda({ ...r, ficha: '' })) location.href = '../index.html#cita'; else { $('revisar').disabled = false; pista('Tu navegador no dejó guardar la prueba. Vuelve con la flecha de arriba.', 7000); }
+}
 $('revisar').onclick = async () => {
-  const f = copia(); if (f !== folioDe) { folioDe = f; const az = crypto.getRandomValues(new Uint8Array(5)); folio = `MT-${new Date().getFullYear()}-${[...az].map(b => '23456789ABCDEFGHJKLMNPQRSTUVWXYZ'[b & 31]).join('')}`; }
+  if (deCita) return vuelveACita(); ponFolio();
   $('ficha').removeAttribute('src'); $('final').showModal(); if (E) E.pausa = true; $('final').scrollTop = 0; $('t-final').focus({ preventScroll: true });
   const hoy = new Date(); $('fecha').min = `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, '0')}-${String(hoy.getDate()).padStart(2, '0')}`;
   const c = await hacerFicha(); blob = await new Promise(r => c.toBlob(r, 'image/png')); const u = $('ficha').src; if (u.startsWith('blob:')) URL.revokeObjectURL(u); $('ficha').src = URL.createObjectURL(blob); arma();
@@ -316,6 +344,12 @@ ficha('diseno'); pintar();
   if (sin3d) plano(); pintar();
   if (E) await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r))));   // la cortina se abre cuando el cuerpo ya está dibujado
   $('carga').classList.add('fuera'); E?.decorar().catch(() => { });
+  if (deCita) {
+    document.querySelector('.volver').href = '../index.html#cita'; $('revisar').setAttribute('aria-label', 'Listo, volver a mi cita');
+    const ya = S.tats.find(t => t.d === deCita.id); if (ya) { escoge(ya.id); ficha('ajustar'); E?.enfocar(ya, ya.zona); return pista('Acomódala y toca «Listo» para volver a tu cita.', 7000); }
+    const z = llano(leeCita('3')?.zona || ''), k = ['', '-izq'].map(q => z + q).find(q => malla.info.zonas[q]); escoge(null); zona = k || null; ficha('diseno'); E?.entrada();
+    try { abrePrevia(await imagen(deCita.src), deCita.nombre, deCita.id); return pista('Pruébala en el cuerpo. Con «Listo» vuelves a tu cita.', 7000); } catch { }
+  }
   const pedido = location.hash.match(/^#d=([\w-]+)$/)?.[1], ya = pedido && S.tats.find(t => t.d === pedido);   // viene de la página con un diseño elegido
   if (pedido) history.replaceState(null, '', location.pathname + location.search);
   if (ya) { escoge(ya.id); ficha('ajustar'); E?.enfocar(ya, ya.zona); return; } if (DISENOS.some(d => d.id === pedido)) { sel = null; return elegir(pedido); }

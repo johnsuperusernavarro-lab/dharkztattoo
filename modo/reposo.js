@@ -1,4 +1,5 @@
 /* Animación de reposo: respira, cambia el peso, parpadea y de vez en cuando hace un gesto.
+   También reacciona: al estrenar tatuaje o peinado se mira, asiente y sonríe un poco (gestos «gusta…»).
    Once huesos sencillos. `fuerza` va de 0 (quieto, para tatuar) a 1. */
 import { Matrix4, Vector3, Quaternion } from './lib/three.min.js';
 export const NH = 11;
@@ -6,7 +7,12 @@ const [FIJO, PIERNA_I, PIERNA_D, CADERA, CINTURA, PECHO, CABEZA, BRAZO_I, BRAZO_
 const V = a => new Vector3(...a), X = V([1, 0, 0]), Y = V([0, 1, 0]), Z = V([0, 0, 1]), suave = t => t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t);
 export function crearReposo() {
   const H = Array.from({ length: NH }, () => new Matrix4()), q = new Quaternion(), a = new Matrix4(), b = new Matrix4();
-  let J = null, gesto = null, proximo = 5, parpadeo = 2, ultimo = -1, pedido = null; const r = { H, fuerza: 0, cierre: 0 };
+  let J = null, gesto = null, proximo = 5, parpadeo = 2, ultimo = -1, pedido = null, ya = false, pose = null, antes = 0; const r = { H, fuerza: 0, cierre: 0, sonrisa: 0, gustos: [] };
+  const dura = 2.9, sube = (t, a, b) => suave((t - a) / (b - a)), tramo = (t, a, b, c, d) => sube(t, a, b) * (1 - sube(t, c, d));
+  /* dos cabeceos: el segundo más corto, como quien dice «sí, sí» */
+  const si = t => { const u = (t - 1.45) / .46; return u > 0 && u < 2 ? Math.sin(u * Math.PI % Math.PI) ** 2 * (u < 1 ? 1 : .7) : 0; };
+  const agrado = (p, t, m = .24) => { p.cx += m * si(t) - .07 * tramo(t, 1.1, 1.45, 2.4, 2.8); p.so = tramo(t, .9, 1.5, 2.5, 2.9); };
+  const mira = t => tramo(t, .05, .5, 1.05, 1.45);
   /* m = padre · giro alrededor de p */
   const gira = (m, padre, p, ...giros) => { m.copy(padre).multiply(a.makeTranslation(p)); for (const [e, g] of giros) m.multiply(b.makeRotationFromQuaternion(q.setFromAxisAngle(e, g))); return m.multiply(a.makeTranslation(-p.x, -p.y, -p.z)); };
   const GESTOS = {                                     // k: 0..1..0, t: segundos dentro del gesto
@@ -15,16 +21,34 @@ export function crearReposo() {
     alrededor: [4.4, (k, t, p) => { p.cy += Math.sin(t / 4.4 * Math.PI * 2) * .55 * k; p.tw += Math.sin(t / 4.4 * Math.PI * 2) * .1 * k; }],
     hombros: [3.4, (k, t, p) => { p.pecho -= .09 * k; p.cx -= .12 * k; p.bi[1] += .16 * k; p.bd[1] += .16 * k; p.bi[0] -= .22 * k; p.bd[0] -= .22 * k; p.tw += Math.sin(t * 3.7) * .07 * k; }],
     abajo: [3.8, (k, t, p) => { p.cx += .5 * k; p.pecho += .05 * k; p.cz += Math.sin(t * 1.7) * .06 * k; }],
-    cuello: [3.2, (k, t, p) => { p.cz += Math.sin(t / 3.2 * Math.PI * 2) * .24 * k; }]
+    cuello: [3.2, (k, t, p) => { p.cz += Math.sin(t / 3.2 * Math.PI * 2) * .24 * k; }],
+    saluda: [1.5, (k, t, p) => { p.cx -= .2 * tramo(t, .1, .4, .5, .95); p.so = tramo(t, .1, .5, .9, 1.4); }, .2],
+    gustaIzq: [dura, (k, t, p) => { const b = tramo(t, 0, .55, 2.2, 2.9), m = mira(t); const l = b * (.3 + .7 * m); p.bi[0] += .3 * l; p.ai += 1.05 * l; p.cy += .42 * m; p.cx += .34 * m; p.tw += .07 * b; p.ri = Math.sin(t * 4.6) * .22 * m; agrado(p, t); }, .2],
+    gustaDer: [dura, (k, t, p) => { const b = tramo(t, 0, .55, 2.2, 2.9), m = mira(t); const l = b * (.3 + .7 * m); p.bd[0] += .3 * l; p.ad += 1.05 * l; p.cy -= .42 * m; p.cx += .34 * m; p.tw -= .07 * b; p.ri = Math.sin(t * 4.6) * .22 * m; agrado(p, t); }, .2],
+    gustaTorso: [dura, (k, t, p) => { const m = mira(t), o = tramo(t, 1.1, 1.5, 2.2, 2.9); p.cx += .5 * m; p.pecho += .05 * m - .08 * o; p.bi[1] += .12 * o; p.bd[1] += .12 * o; p.bi[0] -= .14 * o; p.bd[0] -= .14 * o; agrado(p, t); }, .2],
+    gustaPierna: [dura, (k, t, p) => { const m = mira(t); p.cx += .46 * m; p.pecho += .13 * m; p.tw += .1 * m; p.cz += .07 * m; agrado(p, t); }, .2],
+    gustaEspalda: [dura, (k, t, p) => { const b = tramo(t, 0, .6, 2.3, 2.9); p.cy += .72 * b; p.tw += .16 * b; p.cx += .16 * mira(t); agrado(p, t, .2); }, .2],
+    gustaPelo: [dura, (k, t, p) => { p.cy += Math.sin(sube(t, .05, 1.4) * Math.PI * 2) * .5; p.cz += Math.sin(sube(t, .05, 1.4) * Math.PI * 2) * .07; agrado(p, t); }, .2]
+  };
+  const SUELTOS = ['miraIzq', 'miraDer', 'alrededor', 'hombros', 'abajo', 'cuello'];
+  /* La postura persigue al gesto en vez de saltar a él: encadenar o cortar gestos nunca da tirones */
+  const persigue = (p, t) => {
+    const d = t - antes; antes = t; const n = [p.pecho, p.tw, p.cx, p.cy, p.cz, p.ai, p.ad, p.ri, ...p.bi, ...p.bd, p.so], k = !pose || d < 0 || d > .4 ? 1 : 1 - Math.exp(-d * 17);
+    pose = pose ? pose.map((x, i) => x + (n[i] - x) * k) : n; [p.pecho, p.tw, p.cx, p.cy, p.cz, p.ai, p.ad, p.ri, p.bi[0], p.bi[1], p.bd[0], p.bd[1], p.so] = pose;
   };
   r.articulaciones = h => { J = h && { tI: V(h[0]), tD: V(h[1]), cin: V(h[2]), pe: V(h[3]), cu: V(h[4]), hI: V(h[5]), hD: V(h[6]), cI: V(h[7]), cD: V(h[8]) }; };
-  r.pide = n => { pedido = GESTOS[n] ? n : null; };
+  r.pide = (n, ahora = false) => { pedido = GESTOS[n] ? n : null; ya = ahora && !!pedido; };
+  r.corta = () => { gesto = pedido = null; ya = false; proximo = antes + 4; };
+  r.dura = n => GESTOS[n][0] * 1000;
   r.poner = t => {
-    const f = r.fuerza; if (!J || f <= 0) { for (const m of H) m.identity(); r.cierre = 0; return; }
-    const s = Math.sin, resp = s(t * 1.75), peso = s(t * .72) + .3 * s(t * .31 + 1), p = { pecho: 0, tw: 0, cx: 0, cy: 0, cz: 0, ai: 0, ad: 0, ri: 0, bi: [0, 0], bd: [0, 0] };
-    if (gesto) { const u = t - gesto.t0, [d, fn] = GESTOS[gesto.n]; if (u > d) { gesto = null; proximo = t + 4 + Math.random() * 5; } else fn(suave(u / .9) * suave((d - u) / .9), u, p); }
+    const f = r.fuerza; if (!J || f <= 0) { for (const m of H) m.identity(); r.cierre = r.sonrisa = 0; pose = null; return; }
+    const s = Math.sin, resp = s(t * 1.75), peso = s(t * .72) + .3 * s(t * .31 + 1), p = { pecho: 0, tw: 0, cx: 0, cy: 0, cz: 0, ai: 0, ad: 0, ri: 0, bi: [0, 0], bd: [0, 0], so: 0 };
+    if (ya) { gesto = { n: pedido, t0: t }; pedido = null; ya = false; }
+    if (gesto) { const u = t - gesto.t0, [d, fn, orilla = .9] = GESTOS[gesto.n]; if (u > d) { gesto = null; proximo = t + 4 + Math.random() * 5; } else fn(suave(u / orilla) * suave((d - u) / orilla), u, p); }
     else if (pedido && f > .3) { gesto = { n: pedido, t0: t }; pedido = null; }
-    else if (t > proximo) { const l = Object.keys(GESTOS); let i; do i = Math.floor(Math.random() * l.length); while (i === ultimo); ultimo = i; gesto = { n: l[i], t0: t }; }
+    else if (t > proximo) { const l = [...SUELTOS, ...r.gustos]; let i;   // si ya tiene tatuajes, de vez en cuando se los mira
+      do i = Math.floor(Math.random() * l.length); while (i === ultimo); ultimo = i; gesto = { n: l[i], t0: t }; }
+    persigue(p, t); r.sonrisa = p.so * f;
     // piernas: los pies no se mueven, la cadera se desplaza
     const dx = peso * 1.7 * f; for (const [m, j] of [[H[PIERNA_I], J.tI], [H[PIERNA_D], J.tD]]) gira(m, H[FIJO].identity(), j, [Z, -Math.atan2(dx, J.cin.y - j.y)]);
     H[CADERA].makeTranslation(dx * .93, 0, 0);

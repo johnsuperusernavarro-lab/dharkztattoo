@@ -152,13 +152,16 @@
         <li><button type="button">Cuándo<b></b></button></li>
       </ol>
       <div class="cuerpo" id="cuerpo">
+      <div class="vuelta" id="vuelta" role="status" hidden></div>
       <fieldset class="paso">
         <legend tabindex="-1">¿Qué te quieres tatuar?</legend>
         <div class="refs" id="refs" hidden><p>De tu plancha</p><ul id="refs-lista"></ul></div>
         <div class="chips" id="temas"></div>
         <label for="idea">Algún detalle <span>(opcional)</span></label>
         <textarea id="idea" name="idea" rows="2" placeholder="Un crisantemo con sombras, en negro"></textarea>
-        <p class="nota">Tus fotos de referencia las adjuntas después en el chat.</p>
+        <input type="file" id="img-archivo" accept="image/png,image/jpeg,image/webp" hidden>
+        <button type="button" class="img-sube" id="img-sube"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 16v4h16v-4"/></svg><span><b>Sube tu imagen</b> <small>Opcional. Puedes probarla en 3D.</small></span></button>
+        <div class="img-mia" id="img-mia" hidden><img id="img-ver" alt="Tu imagen"><div><p id="img-texto"></p><a class="boton" id="img-3d">Probarla en 3D</a><button type="button" class="enlace" id="img-quitar">Quitar</button></div></div>
         <p class="error" role="alert"></p>
       </fieldset>
       <fieldset class="paso">
@@ -188,6 +191,7 @@
         <label for="nombre">Tu nombre</label>
         <input id="nombre" name="nombre" autocomplete="given-name" enterkeyhint="done" aria-describedby="err-nombre">
         <p class="error" id="err-nombre" role="alert"></p>
+        <div class="adjunta" id="adjunta" hidden><p>WhatsApp no adjunta fotos solo: envía tu imagen en el mismo chat.</p><button type="button" class="enlace" id="ficha-3d">Guardar mi ficha 3D</button></div>
         <p class="nota">WhatsApp se abre con el mensaje ya escrito. Nada se envía hasta que tú lo confirmes allí.</p>
         <details><summary>Ver el mensaje</summary><pre id="resumen"></pre><button type="button" class="enlace" id="copiar">Copiar mensaje</button></details>
       </div>
