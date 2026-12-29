@@ -1,0 +1,27 @@
+<!DOCTYPE html><meta charset=utf-8><body style="margin:0"><div id=d style="width:1080px;height:1920px"><canvas id=c></canvas></div>
+<script type=module>
+import {crearEscena} from './escena.js';import {cargarMalla,apuntar} from './cuerpo.js';import {DISENOS} from './catalogo.js';
+let sem=7;Math.random=()=>(sem=(sem*16807)%2147483647)/2147483647;
+const malla=await cargarMalla(),E=crearEscena(document.getElementById('c'),malla,{alPintar(){},alArrastrar(){},alSoltar(){},alTocar(){}});
+await new Promise(r=>setTimeout(r,1500));
+const W=1080,H=1920;let puesto='';window.__pose=()=>{};
+const sale=document.createElement('canvas');sale.width=W;sale.height=H;const x=sale.getContext('2d',{willReadFrequently:true});
+const ss=(a,b,v)=>{v=Math.min(1,Math.max(0,(v-a)/(b-a)));return v*v*(3-2*v)};
+const cerca=(q,n)=>{let m=1e9,b=0;const P=E.P,N=E.N,I=malla.I;for(let f=0;f<I.length/3;f++){const a=I[f*3]*3,e=I[f*3+1]*3,c=I[f*3+2]*3;let d=0,g=0;for(let k=0;k<3;k++){d+=((P[a+k]+P[e+k]+P[c+k])/3-q[k])**2;g+=N[a+k]*n[k]}if(g<.5)continue;if(d<m){m=d;b=f}}return{t:b,u:.33,v:.33}};
+window.prepara=async o=>{const k=JSON.stringify([o.cuerpo,o.tats,o.pelo]);if(k===puesto)return;puesto=k;
+ await E.ponerCuerpo(o.cuerpo,o.cuerpo[0]==='m'?0:1,false);E.ponerTono(o.tono||'#d8b49a');E.colorPelo('#0b0a0c');await E.ponerPelo('pelo',o.pelo||'short02');await E.ponerPelo('cejas','cejas-'+o.cuerpo[0]);
+ const l=[];for(const [i,t] of o.tats.entries()){const d=DISENOS.find(q=>q.id===t.d),im=new Image();im.src='disenos/'+d.archivo;await im.decode();const c=document.createElement('canvas'),s=1400/Math.max(im.width,im.height);c.width=im.width*s+12;c.height=im.height*s+12;c.getContext('2d').drawImage(im,6,6,c.width-12,c.height-12);
+  const p=t.en?cerca(t.en,t.n):malla.inicio(t.z),n={id:i+1,d:{id:t.d,lienzo:c,asp:c.width/c.height},t:p.t,u:p.u,v:p.v,cm:t.cm,esp:false,a:0,b:1};apuntar(malla,E.P,E.N,n,malla.info.zonas[t.z].arriba);l.push(n)}
+ E.tatuajes(l,null);};
+window.foto=(o,crudo)=>{ // o:{t,pose,cam:{p,o,fov,roll},sello}
+ window.__pose=new Function('p','t',o.pose||'');const g=E.X;g.sombra.visible=false;if(g.vG())g.vG().visible=o.conPelo!==false;
+ g.reposo.fuerza=1;g.reposo.pide('pose',true);g.reposo.poner(1000);
+ g.U.H.value=g.reposo.H;g.U.sonrisa.value=o.so||0;g.U.cierre.value=o.cierre??.25;
+ for(const m of g.tintas.values()){m.material.userData.u.sello.value=o.sello??1;m.material.userData.u.marca.value=0}
+ g.render.setPixelRatio(1);g.render.setSize(W,H,false);const c=g.cam;c.fov=o.cam.fov;c.aspect=W/H;c.position.set(...o.cam.p);c.up.set(0,1,0);c.lookAt(...o.cam.o);c.rotateZ(o.cam.roll||0);c.updateProjectionMatrix();g.render.render(g.escena,c);
+ x.clearRect(0,0,W,H);x.drawImage(g.render.domElement,0,0);if(!crudo){const D=x.getImageData(0,0,W,H),a=D.data;
+ for(let i=0;i<a.length;i+=4){if(!a[i+3])continue;const r=a[i],q=a[i+1],b=a[i+2],M=Math.max(r,q,b),m=Math.min(r,q,b),s=M?(M-m)/M:0;let y=(.36*r+.5*q+.14*b)/255;y=ss(.06,.8,y)*1.02;y=Math.min(1,y);const k=r>=M?ss(.6,.8,s)*ss(20,70,M):0,L=Math.min(1,M/215);const v=y*250;a[i]=v+(235*L-v)*k;a[i+1]=v+(0-v)*k;a[i+2]=v*(1-k)+18*L*k}
+ x.putImageData(D,0,0)}
+ return sale.toDataURL('image/webp',.93)};
+window.info=()=>({malla:Object.keys(malla.info.zonas),J:malla.info.huesos,alt:malla.info.alturas});window.listo=1;
+</script>

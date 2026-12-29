@@ -1,0 +1,1 @@
+const L=require('./lib');(async()=>{const [a,b0,q]=process.argv.slice(2).map(Number);const {s,url}=await L.sirve(),{b,p}=await L.abre(url+'/v/comp.html',1080,1920);for(let i=a;i<b0;i++)L.guarda(`o/${String(i).padStart(4,'0')}.jpg`,await p.evaluate(t=>saca(t,.96),i/60));await b.close();s.close()})()
